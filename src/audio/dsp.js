@@ -357,10 +357,10 @@ export class Model {
       const smoothing = 1 - Math.exp(-32 / (this.sr * (1.7 + 4 * (0.5 + 0.5 * this.ageLevel))));
       this.ageDrift += (this.ageTarget - this.ageDrift) * smoothing;
       this.ageNoteTransient *= Math.exp(-32 / (this.sr * 0.65));
-      const age = Math.pow(clamp(p.analogDetune, 0, 1), 1.35);
+      const age = Math.pow(clamp(p.analogDetune, 0, 1), 1.05);
       // Juno's DCO is deliberately much more stable than the VCO circuits.
-      const pitchScale = k === 2 ? 0.055 : k === 1 ? 0.83 : 1;
-      const cents = age * pitchScale * (this.agePitch * 6 + this.ageDrift * 3 + this.ageNoteTransient * 0.5);
+      const pitchScale = k === 2 ? 0.16 : k === 1 ? 0.9 : 1;
+      const cents = age * pitchScale * (this.agePitch * 12 + this.ageDrift * 6 + this.ageNoteTransient * 1.5);
       const hz = freq * 2 ** (cents / 1200);
       this.f1 = hz * 2 ** ((p.osc1Tune + 12*Math.round(p.osc1Octave||0) + (p.osc1Fine||0)) / 12);
       this.f2 = hz * 2 ** ((p.osc2Tune + 12*Math.round(p.osc2Octave||0) + (p.osc2Fine||0) + (k === 1 ? age * this.agePitch * 0.025 : 0)) / 12);
@@ -380,7 +380,8 @@ export class Model {
             (env * p.envAmount +
               lfo * (p.lfoFilter + p.mod * 2) +
               this.cal * (k === 2 ? 0.015 : 0.08) * (0.3 + p.analog * 2.2) +
-              this.ageFilter * age * 0.16),
+              this.ageFilter * age * (k === 2 ? 0.65 : 0.48) +
+               this.ageDrift * age * 0.14),
         15,
         this.sr * 0.42,
       );
@@ -451,7 +452,7 @@ export class Model {
       }
       const activeFilter=this.filters[this.filterChoice];
       const filterHz=this.cutoff*([1.42,1.06,.69,1,1,1,1][this.filterChoice]);
-      const filterRes=clamp(p.resonance*([1.16,1.05,.86,1,1,1,1][this.filterChoice])*(1+this.ageResonance*Math.pow(clamp(p.analogDetune,0,1),1.35)*0.065),0,.97);
+      const filterRes=clamp(p.resonance*([1.16,1.05,.86,1,1,1,1][this.filterChoice])*(1+this.ageResonance*Math.pow(clamp(p.analogDetune,0,1),1.05)*0.16),0,.97);
       const semMorph=clamp(Math.log(Math.max(10,p.hpf)/10)/Math.log(300),0,1);
       let filtered=activeFilter.tick(warm,filterHz,filterRes,sr,
         this.filterChoice===3?p.hpf:semMorph);
