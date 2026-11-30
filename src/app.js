@@ -384,6 +384,62 @@ const lfoWaveIcons=[5,1,3].map(waveSvg);
 // The three central LFO buttons use the same casing and icon measurements.
 lfoWaveIcons.forEach((art,i)=>button(lfoSection,"lfo-"+i,art,
   74+i*35,42,30,26,()=>{setParam("lfoWave",i);refreshSwitches();},"wave"));
+// Click the recessed LFO display to open the full routing matrix.
+// Eight destinations share one waveform and speed, each with depth and polarity.
+const lfoRoutes=[
+ ["PITCH","lfoPitch","lfoInvertPitch"],
+ ["PWM","lfoPWM","lfoInvertPWM"],
+ ["FILTER","lfoFilter","lfoInvertFilter"],
+ ["AMPLITUDE","lfoAmp","lfoInvertAmp"],
+ ["PAN","lfoPan","lfoInvertPan"],
+ ["RESONANCE","lfoRes","lfoInvertRes"],
+ ["OSC 2 PITCH","lfoOsc2","lfoInvertOsc2"],
+ ["PHASE SPEED","lfoPhaseSpeed","lfoInvertPhaseSpeed"]
+];
+const lfoDisplay=el("button","sf-lfo-display",lfoSection);
+lfoDisplay.type="button";lfoDisplay.setAttribute("aria-label","Open LFO destinations");
+lfoDisplay.title="LFO destination routing · select amount and invert for each";
+const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
+lfoDisplayCaption.textContent="DESTINATIONS";
+const lfoDisplayValue=el("span","sf-lfo-screen-value",lfoDisplay);
+const lfoDisplayFoot=el("span","sf-lfo-screen-foot",lfoDisplay);
+function paintLfoDisplay(){
+ const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
+ const [name,key,inv]=active[0]||["NONE",null,null];
+ lfoDisplayValue.textContent=key?name+" "+Math.round(toUnit(key,params[key])*100)+"%":"NONE";
+ lfoDisplayFoot.textContent=key?(params[inv]>=.5?"INV":"NORMAL")+
+  (active.length>1?"  +"+(active.length-1)+" MORE":""):"CLICK TO ASSIGN";
+}
+const lfoPopup=el("div","sf-lfo-popup",$("#instrument"));
+lfoPopup.hidden=true;
+const popupTitle=el("div","sf-lfo-popup-head",lfoPopup);
+el("strong","",popupTitle).textContent="LFO DESTINATION ROUTING";
+const popupClose=el("button","sf-lfo-popup-close",popupTitle);
+popupClose.type="button";popupClose.textContent="×";
+popupClose.setAttribute("aria-label","Close LFO destinations");
+popupClose.onclick=()=>{lfoPopup.hidden=true;lfoDisplay.focus();};
+const popupSub=el("div","sf-lfo-popup-sub",lfoPopup);
+popupSub.textContent="ONE LFO · INDEPENDENT DEPTH / INVERT";
+for(const [name,key,inv] of lfoRoutes){
+ const row=el("div","sf-lfo-route",lfoPopup);
+ const label=el("label","sf-lfo-route-name",row);label.textContent=name;
+ const slider=el("input","sf-lfo-route-slider",row);
+ slider.type="range";slider.min=0;slider.max=1;slider.step=.001;
+ slider.setAttribute("aria-label",name+" amount");
+ const amount=el("output","sf-lfo-route-amount",row);
+ const invert=el("button","sf-lfo-route-invert",row);
+ invert.type="button";invert.textContent="INV";
+ invert.title=name+" invert modulation direction";
+ invert.onclick=()=>setParam(inv,params[inv]>=.5?0:1);
+ bind(key,slider,val=>{amount.textContent=Math.round(toUnit(key,val)*100)+"%";paintLfoDisplay();});
+ if(!bindings.has(inv))bindings.set(inv,[]);
+ const paintInvert=val=>{invert.classList.toggle("on",val>=.5);invert.setAttribute("aria-pressed",String(val>=.5));paintLfoDisplay();};
+ bindings.get(inv).push({input:{value:0},paint:paintInvert});
+ paintInvert(params[inv]);
+}
+lfoDisplay.onclick=()=>{lfoPopup.hidden=false;popupClose.focus();};
+lfoPopup.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();popupClose.click();}});
+paintLfoDisplay();
 const arp = section("ARPEGGIATOR", 52, 350, 316, 231, "white");
 arp.classList.add("arp-vintage","arp-redesign","arp-monitor-revision");
 function setArp(value){
