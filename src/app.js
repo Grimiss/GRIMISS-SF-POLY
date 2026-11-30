@@ -1287,8 +1287,7 @@ for(const child of [...dialog.children]){
 const presetResults=browser.querySelector("#preset-browser-list");
 const presetSearch=browser.querySelector("#preset-search");
 browser.querySelector("#preset-browser-initialize").onclick=()=>{
- loadPatch(patch("Initialize"),"init");
- select.value="init";
+ initializeSynth();
  dialog.close();
 };
 // Factory library is organised exclusively by sound category.
@@ -1386,6 +1385,19 @@ function loadPatch(p,sourceId) {
   updatePresetHeader();
   renderPresetBrowser();
 }
+// Explicit full initialisation resets sound, sequence, automation and
+// the independent keyboard performance controls. User presets are untouched.
+function initializeSynth(){
+ loadPatch(patch("Initialize"),"init");
+ keyHold=false;keyHoldMode="add";velocitySensitive=false;
+ updateKeyOptions();
+ octave=0;oct.textContent="0";
+ setView("key");
+ heldPointers.clear();
+ computerHeld.clear();
+ midiQueues.clear();
+ document.querySelectorAll(".key.pressed").forEach(k=>k.classList.remove("pressed"));
+}
 async function capture(name = current.name) {
   let state = { params, ...music };
   if (initialized) {
@@ -1467,7 +1479,7 @@ $("#delete").onclick = () => {
     }
   }
 };
-$("#init").onclick = () => loadPatch(patch("Initialize"),"init");
+$("#init").onclick = initializeSynth;
 $("#export").onclick = async () => {
   try {
     const p = await capture(),
