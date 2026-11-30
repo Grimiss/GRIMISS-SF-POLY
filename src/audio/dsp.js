@@ -363,7 +363,8 @@ export class Model {
       const cents = age * pitchScale * (this.agePitch * 12 + this.ageDrift * 6 + this.ageNoteTransient * 1.5);
       const hz = freq * 2 ** (cents / 1200);
       this.f1 = hz * 2 ** ((p.osc1Tune + 12*Math.round(p.osc1Octave||0) + (p.osc1Fine||0)) / 12);
-      this.f2 = hz * 2 ** ((p.osc2Tune + 12*Math.round(p.osc2Octave||0) + (p.osc2Fine||0) + (k === 1 ? age * this.agePitch * 0.025 : 0)) / 12);
+      this.f2 = hz * 2 ** ((p.osc2Tune + 12*Math.round(p.osc2Octave||0) + (p.osc2Fine||0) + (k === 1 ? age * this.agePitch * 0.025 : 0)
+        + lfo*(p.lfoInvertOsc2>=.5?-1:1)*(p.lfoOsc2||0)*2) / 12);
       this.sub = hz / (Math.round(p.subOct) === 2 ? 4 : 2);
       // PLS: the PW slider sets a fixed duty cycle.
       // PWM: PW sets the centre and the LFO moves around that centre.
@@ -373,12 +374,12 @@ export class Model {
       // More audible movement: full LFO sweep around the shared PW centre.
       // Even at low modulation settings both oscillators respond distinctly;
       // existing PLS remains static under LFO changes.
-      this.pwmWidth = clamp(p.pw + lfo * (0.30 + p.lfoPWM * 1.15 + p.mod * 0.22), 0.035, 0.965);
+      this.pwmWidth = clamp(p.pw + lfo * ((p.lfoInvertPWM>=.5?-1:1)*(0.30 + p.lfoPWM * 1.15) + p.mod * 0.22), 0.035, 0.965);
       this.cutoff = clamp(
         p.cutoff *
           2 **
             (env * p.envAmount +
-              lfo * (p.lfoFilter + p.mod * 2) +
+              lfo * ((p.lfoInvertFilter>=.5?-1:1)*p.lfoFilter + p.mod * 2) +
               this.cal * (k === 2 ? 0.015 : 0.08) * (0.3 + p.analog * 2.2) +
               this.ageFilter * age * (k === 2 ? 0.65 : 0.48) +
                this.ageDrift * age * 0.14),
@@ -452,7 +453,8 @@ export class Model {
       }
       const activeFilter=this.filters[this.filterChoice];
       const filterHz=this.cutoff*([1.42,1.06,.69,1,1,1,1][this.filterChoice]);
-      const filterRes=clamp(p.resonance*([1.16,1.05,.86,1,1,1,1][this.filterChoice])*(1+this.ageResonance*Math.pow(clamp(p.analogDetune,0,1),1.05)*0.16),0,.97);
+      const filterRes=clamp(p.resonance*([1.16,1.05,.86,1,1,1,1][this.filterChoice])*(1+this.ageResonance*Math.pow(clamp(p.analogDetune,0,1),1.05)*0.16)
+        + lfo*(p.lfoInvertRes>=.5?-1:1)*(p.lfoRes||0)*.35,0,.97);
       const semMorph=clamp(Math.log(Math.max(10,p.hpf)/10)/Math.log(300),0,1);
       let filtered=activeFilter.tick(warm,filterHz,filterRes,sr,
         this.filterChoice===3?p.hpf:semMorph);
@@ -531,7 +533,7 @@ export class Effects {
       f = i - j;
     return b[j] * (1 - f) + b[(j + 1) % b.length] * f;
   }
-  tick(l, r, p) {
+  tick(l, r, p, lfo=0) {
     const mode = Math.round(p.chorusMode);
     this.chorusEnable += ((mode && (p.chorusOn ?? 1) >= .5 ? 1 : 0) - this.chorusEnable) * 0.002;
     this.phase =
@@ -595,7 +597,8 @@ export class Effects {
     // Phase-45-inspired two-stage all-pass sweep. No feedback or
     // allocations; equal dry + phase-shifted signal creates broad notches.
     this.phaseWet += (((p.phaseOn||0)>=.5 ? clamp(p.phaseMix,0,1) : 0)-this.phaseWet)*.0004;
-    this.phaseLfo = (this.phaseLfo + clamp(p.phaseSpeed||.25,.01,8)/this.sr)%1;
+    const phaseRate=clamp((p.phaseSpeed||.25)*Math.pow(2,lfo*(p.lfoInvertPhaseSpeed>=.5?-1:1)*(p.lfoPhaseSpeed||0)*2),.01,8);
+    this.phaseLfo = (this.phaseLfo + phaseRate/this.sr)%1;
     const depth=clamp(p.phaseDepth||0,0,1);
     const sweep=Math.sin(TAU*this.phaseLfo);
     const centre=300*Math.pow(10,depth*(.5+.5*sweep)*1.3);
