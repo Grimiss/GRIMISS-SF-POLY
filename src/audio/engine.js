@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-lfo-layout-v1";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-lfo-layout-v1";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-tone-v2";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-tone-v2";
 class Voice {
   constructor(sr, i) {
     this.index = i;
