@@ -507,6 +507,8 @@ export class Effects {
     this.phaseFrequency = 600;
     this.bassShelfState = [0,0];
     this.boostSmoothed = 0;
+    this.tiltLow=[0,0];this.toneSmoothed=0;
+    this.tiltCoeff=1-Math.exp(-TAU * 900/sr);
     this.bassShelfCoeff = 1-Math.exp(-TAU * 100 / sr);
   }
   clear() {
@@ -526,6 +528,7 @@ export class Effects {
     this.phaseStages[0].fill(0);this.phaseStages[1].fill(0);
     this.phaseLfo = 0;this.phaseWet = 0;
     this.boostSmoothed=0;
+    this.tiltLow.fill(0);this.toneSmoothed=0;
   }
   read(b, pos, delay) {
     let i = (pos - delay + b.length * 2) % b.length,
@@ -618,10 +621,18 @@ export class Effects {
     }
     const phasedL=xl*(1-this.phaseWet*.5)+wetL*this.phaseWet*.5;
     const phasedR=xr*(1-this.phaseWet*.5)+wetR*this.phaseWet*.5;
-    const yl = phasedL - this.dcIn[0] + this.dcPole * this.dcOut[0],
-      yr = phasedR - this.dcIn[1] + this.dcPole * this.dcOut[1];
-    this.dcIn[0] = phasedL;
-    this.dcIn[1] = phasedR;
+    // Complementary ±6 dB master tilt around 900 Hz. Centre is exactly flat.
+    this.toneSmoothed+=(clamp(p.tone||0,-1,1)-this.toneSmoothed)*.0004;
+    const lowGain=Math.pow(10,-this.toneSmoothed*6/20);
+    const highGain=Math.pow(10,this.toneSmoothed*6/20);
+    this.tiltLow[0]+=this.tiltCoeff*(phasedL-this.tiltLow[0]);
+    this.tiltLow[1]+=this.tiltCoeff*(phasedR-this.tiltLow[1]);
+    const tonalL=this.tiltLow[0]*lowGain+(phasedL-this.tiltLow[0])*highGain;
+    const tonalR=this.tiltLow[1]*lowGain+(phasedR-this.tiltLow[1])*highGain;
+    const yl = tonalL - this.dcIn[0] + this.dcPole * this.dcOut[0],
+      yr = tonalR - this.dcIn[1] + this.dcPole * this.dcOut[1];
+    this.dcIn[0] = tonalL;
+    this.dcIn[1] = tonalR;
     this.dcOut[0] = yl;
     this.dcOut[1] = yr;
     // Revised master output: approximately +5 dB versus the previous build.
