@@ -374,7 +374,7 @@ export class Model {
       // More audible movement: full LFO sweep around the shared PW centre.
       // Even at low modulation settings both oscillators respond distinctly;
       // existing PLS remains static under LFO changes.
-      this.pwmWidth = clamp(p.pw + lfo * ((p.lfoInvertPWM>=.5?-1:1)*(0.30 + p.lfoPWM * 1.15) + p.mod * 0.22), 0.035, 0.965);
+      this.pwmWidth = clamp(p.pw + lfo * ((p.lfoInvertPWM>=.5?-1:1)*p.lfoPWM * 2.15 + p.mod * 0.22), 0.035, 0.965);
       this.cutoff = clamp(
         p.cutoff *
           2 **
