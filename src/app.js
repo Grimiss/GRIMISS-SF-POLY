@@ -5,7 +5,7 @@ import {
   fromUnit,
   initialMusic,
 } from "./parameters.js?v=20261130-age-hold-v1";
-import { AudioClient } from "./audio/client.js?v=20261130-age-hold-v1";
+import { AudioClient } from "./audio/client.js?v=20261130-lfo-layout-v1";
 import {
   factory,
   factoryGroups,
