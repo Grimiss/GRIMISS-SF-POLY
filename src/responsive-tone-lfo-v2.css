@@ -11,18 +11,18 @@
  top:50px!important;
 }
 #instrument .section[data-section="LFO"] #lfo-0{
- left:calc(74px + var(--sf-grow,0px) * .5)!important;
+ left:calc(74px + var(--sf-grow-half,0px))!important;
 }
 #instrument .section[data-section="LFO"] #lfo-1{
- left:calc(109px + var(--sf-grow,0px) * .5)!important;
+ left:calc(109px + var(--sf-grow-half,0px))!important;
 }
 #instrument .section[data-section="LFO"] #lfo-2{
- left:calc(144px + var(--sf-grow,0px) * .5)!important;
+ left:calc(144px + var(--sf-grow-half,0px))!important;
 }
 /* A larger recessed blue list placed low in the fascia; up to 8 routes.
    Every row contains compact name, actual percentage and optional INV. */
 #instrument .section[data-section="LFO"] .sf-lfo-display{
- left:calc(44px + var(--sf-grow,0px) * .5)!important;
+ left:calc(44px + var(--sf-grow-half,0px))!important;
  top:101px!important;
  width:156px!important;
  height:121px!important;
