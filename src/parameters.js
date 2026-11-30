@@ -50,7 +50,8 @@ export const specs = {
   ampD: [0.005, 60, 0.6, "log"],
   ampS: [0, 1, 0.75],
   ampR: [0.005, 90, 0.6, "log"],
-  tune: [-1, 1, 0],
+  tune: [-1, 1, 0], // legacy global pitch tuning remains patch-compatible
+  tone: [-1, 1, 0], // bipolar master tilt EQ: bass/treble opposite directions
   width: [0, 1, 0.7],
   volume: [0, 1, 0.65],
   character: [0, 1, 0.5], // legacy preset compatibility

@@ -23,7 +23,7 @@ export class AudioClient {
   async init() {
     this.context = new AudioContext({ latencyHint: "interactive" });
     await this.context.audioWorklet.addModule(
-      new URL("./worklet.js?v=20261130-lfo-layout-v1", import.meta.url),
+      new URL("./worklet.js?v=20261130-tone-v2", import.meta.url),
     );
     this.node = new AudioWorkletNode(this.context, "sf-poly", {
       numberOfInputs: 0,

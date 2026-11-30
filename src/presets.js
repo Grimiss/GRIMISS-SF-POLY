@@ -1,4 +1,4 @@
-import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261130-lfo-layout-v1";
+import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261130-tone-v2";
 export function patch(name, params = {}) {
   return {
     format: "grimiss-sf-poly",

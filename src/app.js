@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261130-lfo-layout-v1";
-import { AudioClient } from "./audio/client.js?v=20261130-lfo-layout-v1";
+} from "./parameters.js?v=20261130-tone-v2";
+import { AudioClient } from "./audio/client.js?v=20261130-tone-v2";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261130-lfo-layout-v1";
+} from "./presets.js?v=20261130-tone-v2";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
@@ -280,8 +280,9 @@ const masterSection=section("MASTER",1556,350,169,231,"white");
 masterSection.classList.add("sf-master-lower");
 const masterVolume=rotary(masterSection,"volume","VOLUME",12,65,76);
 masterVolume.classList.add("master-volume");
-const masterTune=rotary(masterSection,"tune","TUNE",103,104,56);
-masterTune.classList.add("master-tune");
+const masterTone=rotary(masterSection,"tone","TONE",103,104,56);
+masterTone.classList.add("master-tone");
+masterTone.title="Tilt tone: left boosts bass and reduces treble; centre is flat; right boosts treble and reduces bass";
 
 // Each oscillator uses a discrete octave display and two hardware arrows
 // above a centred ±100-cent TUNE potentiometer. Saved parameter IDs remain
@@ -397,15 +398,18 @@ lfoDisplay.type="button";lfoDisplay.setAttribute("aria-label","Open LFO destinat
 lfoDisplay.title="LFO destination routing · select amount and invert for each";
 const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
 lfoDisplayCaption.textContent="DESTINATIONS";
-const lfoDisplayValue=el("span","sf-lfo-screen-value",lfoDisplay);
-const lfoDisplayFoot=el("span","sf-lfo-screen-foot",lfoDisplay);
-let lfoDisplaySelected=Math.max(0,lfoRoutes.findIndex(([,key])=>toUnit(key,params[key])>.005));
+const lfoDisplayList=el("span","sf-lfo-screen-list",lfoDisplay);
+const displayNames={"OSC 2 PITCH":"OSC 2","PHASE SPEED":"PHASE SPD","AMPLITUDE":"AMP","RESONANCE":"RES"};
 function paintLfoDisplay(){
+ lfoDisplayList.replaceChildren();
  const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
- const [name,key,inv]=lfoRoutes[lfoDisplaySelected]||["NONE",null,null];
- lfoDisplayValue.textContent=key?name+" "+Math.round(toUnit(key,params[key])*100)+"%":"NONE";
- lfoDisplayFoot.textContent=key?(params[inv]>=.5?"INV":"NORMAL")+
-  (active.length>(active.some(([,k])=>k===key)?1:0)?"  +"+(active.length-(active.some(([,k])=>k===key)?1:0))+" MORE":""):"CLICK TO ASSIGN";
+ if(!active.length){el("span","sf-lfo-none",lfoDisplayList).textContent="NONE · TAP TO ASSIGN";return;}
+ for(const [name,key,inv] of active){
+  const line=el("span","sf-lfo-screen-line",lfoDisplayList);
+  el("span","sf-lfo-screen-name",line).textContent=displayNames[name]||name;
+  el("span","sf-lfo-screen-pct",line).textContent=Math.round(toUnit(key,params[key])*100)+"%";
+  el("span","sf-lfo-screen-inv",line).textContent=params[inv]>=.5?"INV":"";
+ }
 }
 const lfoPopup=el("div","sf-lfo-popup",$("#instrument"));
 lfoPopup.hidden=true;
@@ -428,9 +432,9 @@ for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
  const invert=el("button","sf-lfo-route-invert",row);
  invert.type="button";invert.textContent="INV";
  invert.title=name+" invert modulation direction";
- invert.onclick=()=>{lfoDisplaySelected=routeIndex;setParam(inv,params[inv]>=.5?0:1);};
+ invert.onclick=()=>setParam(inv,params[inv]>=.5?0:1);
  bind(key,slider,val=>{amount.textContent=Math.round(toUnit(key,val)*100)+"%";paintLfoDisplay();});
- slider.addEventListener("input",()=>{lfoDisplaySelected=routeIndex;paintLfoDisplay();});
+ slider.addEventListener("input",paintLfoDisplay);
  if(!bindings.has(inv))bindings.set(inv,[]);
  const paintInvert=val=>{invert.classList.toggle("on",val>=.5);invert.setAttribute("aria-pressed",String(val>=.5));paintLfoDisplay();};
  bindings.get(inv).push({input:{value:0},paint:paintInvert});
@@ -1504,18 +1508,53 @@ for (const [k, label] of [
     i.title = v.toFixed(3);
   });
 }
-function scale() {
-  // Fit the complete 1774×887 panel within the usable viewport. No scrollbars.
-  // Reserve footer height and a few pixels for browser rounding.
-  const footer = document.querySelector("footer");
-  const footerHeight = footer ? footer.getBoundingClientRect().height : 48;
-  const availW = Math.max(1,window.innerWidth-8);
-  const availH = Math.max(1,window.innerHeight-footerHeight-8);
-  const s=Math.min(availW/1774,availH/887);
-  $("#instrument").style.zoom=s;
-  $("#instrument").style.transform="none";
-  $("#viewport").style.height=Math.floor(887*s)+"px";
-  $("#instrument").style.marginBottom="0px";
+// Responsive hardware layout: when height limits scale, use otherwise-wasted
+// horizontal room as *real panel width*, never as a stretched image.
+const upperWeights={LFO:.28,DCO:.23,MIXER:.09,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.09,"ENV 2 (AMP)":.08};
+const lowerWeights={"ARPEGGIATOR":.06,"AUTOMATION":.09,"VOICES / CIRCUIT":.26,"DELAY":.10,"REVERB":.10,"CHORUS":.10,"PHASE":.10,"MASTER":.19};
+const sectionBase=[...document.querySelectorAll("#panel .section")].map(node=>({
+ node,upper:node.classList.contains("upper"),name:node.dataset.section,
+ left:Number.parseFloat(node.style.left),width:Number.parseFloat(node.style.width)
+}));
+const whiteCount=whites.length;
+function scale(){
+ const footer=document.querySelector("footer");
+ const footerHeight=footer?footer.getBoundingClientRect().height:48;
+ const availW=Math.max(1,window.innerWidth-8);
+ const availH=Math.max(1,window.innerHeight-footerHeight-8);
+ const heightScale=availH/887;
+ // Up to 300 genuine logical pixels may be added when landscape ratio permits.
+ const extra=Math.max(0,Math.min(300,Math.floor(availW/heightScale)-1774));
+ const logicalW=1774+extra;
+ const s=Math.min(availW/logicalW,heightScale);
+ const instrument=$("#instrument");
+ instrument.style.width=logicalW+"px";
+ instrument.style.zoom=s;
+ instrument.style.transform="none";
+ instrument.style.marginLeft=Math.max(0,(availW-logicalW*s)/2)+"px";
+ instrument.style.marginBottom="0px";
+ $("#viewport").style.height=Math.floor(887*s)+"px";
+ $("#brand").style.width=(1689+extra)+"px";
+ document.querySelectorAll("#instrument>.rail").forEach(rail=>rail.style.width=(1690+extra)+"px");
+ for(const upper of [true,false]){
+  const list=sectionBase.filter(sec=>sec.upper===upper).sort((a,b)=>a.left-b.left);
+  const weights=upper?upperWeights:lowerWeights;
+  let leftGrow=0;
+  for(const section of list){
+   const gain=extra*(weights[section.name]||0);
+   section.node.style.left=(section.left+leftGrow)+"px";
+   section.node.style.width=(section.width+gain)+"px";
+   section.node.style.setProperty("--sf-grow",gain+"px");
+   section.node.style.setProperty("--sf-grow-half",(gain/2)+"px");
+   leftGrow+=gain;
+  }
+ }
+ keyboard.style.width=(1482+extra)+"px";
+ for(const [note,key] of keys){
+  if(whites.includes(note))continue;
+  const before=whites.filter(n=>n<note).length;
+  key.style.left=(before/whiteCount*(1482+extra)-16)+"px";
+ }
 }
 window.addEventListener("resize", scale);
 scale();
