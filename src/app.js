@@ -280,8 +280,9 @@ const masterSection=section("MASTER",1556,350,169,231,"white");
 masterSection.classList.add("sf-master-lower");
 const masterVolume=rotary(masterSection,"volume","VOLUME",12,65,76);
 masterVolume.classList.add("master-volume");
-const masterTune=rotary(masterSection,"tune","TUNE",103,104,56);
-masterTune.classList.add("master-tune");
+const masterTone=rotary(masterSection,"tone","TONE",103,104,56);
+masterTone.classList.add("master-tone");
+masterTone.title="Tilt tone: left boosts bass and reduces treble; centre is flat; right boosts treble and reduces bass";
 
 // Each oscillator uses a discrete octave display and two hardware arrows
 // above a centred ±100-cent TUNE potentiometer. Saved parameter IDs remain
@@ -397,15 +398,18 @@ lfoDisplay.type="button";lfoDisplay.setAttribute("aria-label","Open LFO destinat
 lfoDisplay.title="LFO destination routing · select amount and invert for each";
 const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
 lfoDisplayCaption.textContent="DESTINATIONS";
-const lfoDisplayValue=el("span","sf-lfo-screen-value",lfoDisplay);
-const lfoDisplayFoot=el("span","sf-lfo-screen-foot",lfoDisplay);
-let lfoDisplaySelected=Math.max(0,lfoRoutes.findIndex(([,key])=>toUnit(key,params[key])>.005));
+const lfoDisplayList=el("span","sf-lfo-screen-list",lfoDisplay);
+const displayNames={"OSC 2 PITCH":"OSC 2","PHASE SPEED":"PHASE SPD","AMPLITUDE":"AMP","RESONANCE":"RES"};
 function paintLfoDisplay(){
+ lfoDisplayList.replaceChildren();
  const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
- const [name,key,inv]=lfoRoutes[lfoDisplaySelected]||["NONE",null,null];
- lfoDisplayValue.textContent=key?name+" "+Math.round(toUnit(key,params[key])*100)+"%":"NONE";
- lfoDisplayFoot.textContent=key?(params[inv]>=.5?"INV":"NORMAL")+
-  (active.length>(active.some(([,k])=>k===key)?1:0)?"  +"+(active.length-(active.some(([,k])=>k===key)?1:0))+" MORE":""):"CLICK TO ASSIGN";
+ if(!active.length){el("span","sf-lfo-none",lfoDisplayList).textContent="NONE · TAP TO ASSIGN";return;}
+ for(const [name,key,inv] of active){
+  const line=el("span","sf-lfo-screen-line",lfoDisplayList);
+  el("span","sf-lfo-screen-name",line).textContent=displayNames[name]||name;
+  el("span","sf-lfo-screen-pct",line).textContent=Math.round(toUnit(key,params[key])*100)+"%";
+  el("span","sf-lfo-screen-inv",line).textContent=params[inv]>=.5?"INV":"";
+ }
 }
 const lfoPopup=el("div","sf-lfo-popup",$("#instrument"));
 lfoPopup.hidden=true;
@@ -428,9 +432,9 @@ for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
  const invert=el("button","sf-lfo-route-invert",row);
  invert.type="button";invert.textContent="INV";
  invert.title=name+" invert modulation direction";
- invert.onclick=()=>{lfoDisplaySelected=routeIndex;setParam(inv,params[inv]>=.5?0:1);};
+ invert.onclick=()=>setParam(inv,params[inv]>=.5?0:1);
  bind(key,slider,val=>{amount.textContent=Math.round(toUnit(key,val)*100)+"%";paintLfoDisplay();});
- slider.addEventListener("input",()=>{lfoDisplaySelected=routeIndex;paintLfoDisplay();});
+ slider.addEventListener("input",paintLfoDisplay);
  if(!bindings.has(inv))bindings.set(inv,[]);
  const paintInvert=val=>{invert.classList.toggle("on",val>=.5);invert.setAttribute("aria-pressed",String(val>=.5));paintLfoDisplay();};
  bindings.get(inv).push({input:{value:0},paint:paintInvert});
