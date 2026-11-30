@@ -889,7 +889,7 @@ for (const [k, label, x] of [
 ]) {
   t = el("span", "wheel-title", wheel);
   t.textContent = label;
-  t.style.cssText = `left:${x - 8}px;top:86px;width:54px`;
+  t.style.cssText = `left:${x - 8}px;top:72px;width:54px`;
   const w = el("div", "wheel", wheel);
   w.style.left = x + "px";
   const i = el("input", "", w);
