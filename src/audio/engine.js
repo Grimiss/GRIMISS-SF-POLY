@@ -1,4 +1,4 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-age-hold-v1";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-lfo-layout-v1";
 import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-lfo-layout-v1";
 class Voice {
   constructor(sr, i) {
