@@ -905,7 +905,20 @@ function updateKeyOptions(){
  }
  velocityButton.textContent="VELOCITY";
 }
-holdButton.onclick=()=>{keyHold=!keyHold;if(!keyHold)releaseLatchedKeys();updateKeyOptions();};
+holdButton.onclick=()=>{
+ const enabling=!keyHold;
+ if(enabling){
+   // Release any notes already down before changing to latch mode.
+   // In particular, do not strand outstanding normal MIDI note IDs.
+   releaseInputs();
+   for(const ids of midiQueues.values())for(const id of ids)send({type:"off",id});
+   midiQueues.clear();
+   document.querySelectorAll(".key.pressed").forEach(k=>k.classList.remove("pressed"));
+ }
+ keyHold=enabling;
+ if(!keyHold)releaseLatchedKeys();
+ updateKeyOptions();
+};
 addButton.onclick=()=>{keyHoldMode="add";updateKeyOptions();};
 replaceButton.onclick=()=>{keyHoldMode="replace";updateKeyOptions();};
 velocityButton.onclick=()=>{velocitySensitive=!velocitySensitive;updateKeyOptions();};
