@@ -403,12 +403,13 @@ const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
 lfoDisplayCaption.textContent="DESTINATIONS";
 const lfoDisplayValue=el("span","sf-lfo-screen-value",lfoDisplay);
 const lfoDisplayFoot=el("span","sf-lfo-screen-foot",lfoDisplay);
+let lfoDisplaySelected=Math.max(0,lfoRoutes.findIndex(([,key])=>toUnit(key,params[key])>.005));
 function paintLfoDisplay(){
  const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
- const [name,key,inv]=active[0]||["NONE",null,null];
+ const [name,key,inv]=lfoRoutes[lfoDisplaySelected]||["NONE",null,null];
  lfoDisplayValue.textContent=key?name+" "+Math.round(toUnit(key,params[key])*100)+"%":"NONE";
  lfoDisplayFoot.textContent=key?(params[inv]>=.5?"INV":"NORMAL")+
-  (active.length>1?"  +"+(active.length-1)+" MORE":""):"CLICK TO ASSIGN";
+  (active.length>(active.some(([,k])=>k===key)?1:0)?"  +"+(active.length-(active.some(([,k])=>k===key)?1:0))+" MORE":""):"CLICK TO ASSIGN";
 }
 const lfoPopup=el("div","sf-lfo-popup",$("#instrument"));
 lfoPopup.hidden=true;
@@ -420,7 +421,8 @@ popupClose.setAttribute("aria-label","Close LFO destinations");
 popupClose.onclick=()=>{lfoPopup.hidden=true;lfoDisplay.focus();};
 const popupSub=el("div","sf-lfo-popup-sub",lfoPopup);
 popupSub.textContent="ONE LFO · INDEPENDENT DEPTH / INVERT";
-for(const [name,key,inv] of lfoRoutes){
+for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
+ const [name,key,inv]=lfoRoutes[routeIndex];
  const row=el("div","sf-lfo-route",lfoPopup);
  const label=el("label","sf-lfo-route-name",row);label.textContent=name;
  const slider=el("input","sf-lfo-route-slider",row);
@@ -430,8 +432,9 @@ for(const [name,key,inv] of lfoRoutes){
  const invert=el("button","sf-lfo-route-invert",row);
  invert.type="button";invert.textContent="INV";
  invert.title=name+" invert modulation direction";
- invert.onclick=()=>setParam(inv,params[inv]>=.5?0:1);
+ invert.onclick=()=>{lfoDisplaySelected=routeIndex;setParam(inv,params[inv]>=.5?0:1);};
  bind(key,slider,val=>{amount.textContent=Math.round(toUnit(key,val)*100)+"%";paintLfoDisplay();});
+ slider.addEventListener("input",()=>{lfoDisplaySelected=routeIndex;paintLfoDisplay();});
  if(!bindings.has(inv))bindings.set(inv,[]);
  const paintInvert=val=>{invert.classList.toggle("on",val>=.5);invert.setAttribute("aria-pressed",String(val>=.5));paintLfoDisplay();};
  bindings.get(inv).push({input:{value:0},paint:paintInvert});
