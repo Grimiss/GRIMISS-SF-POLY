@@ -1,4 +1,4 @@
-import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261128-arp-redesign-v1";
+import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261130-lfo-layout-v1";
 export function patch(name, params = {}) {
   return {
     format: "grimiss-sf-poly",

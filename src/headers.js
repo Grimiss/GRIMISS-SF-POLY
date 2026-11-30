@@ -33,9 +33,9 @@ function paintFaceplateHeadings(){
   // Never autosize by caption length: consistency is a hardware requirement.
   ctx.font='900 14px Orbitron, Arial, sans-serif';
   ctx.textBaseline="middle";
-  ctx.textAlign="left";
+  ctx.textAlign="center";
   ctx.fillStyle="#000";
-  ctx.fillText(label,14,height/2+1);
+  ctx.fillText(label,width/2,height/2+1);
   ctx.globalCompositeOperation="source-over";
   title.style.setProperty("background-image",'url("'+c.toDataURL("image/png")+'")',"important");
   title.style.setProperty("background-size","100% 100%","important");

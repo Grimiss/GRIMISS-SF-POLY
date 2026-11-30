@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261130-age-hold-v1";
-import { AudioClient } from "./audio/client.js?v=20261130-age-hold-v1";
+} from "./parameters.js?v=20261130-lfo-layout-v1";
+import { AudioClient } from "./audio/client.js?v=20261130-lfo-layout-v1";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261128-ae-morph-v1";
+} from "./presets.js?v=20261130-lfo-layout-v1";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
@@ -49,10 +49,6 @@ const audio = new AudioClient((state) => {
     led.style.opacity = String(0.18 + value * 0.82);
     led.classList.toggle("lit",value > 0.03);
   });
-  for (let i = 0; i < 16; i++)
-    document
-      .querySelector(`[data-step="${i}"]`)
-      ?.classList.toggle("active", state.seqPlaying && state.seqIndex === i);
   setOn("autoRec", state.autoRecording);
   setOn("autoPlay", state.autoPlaying);
   // The track viewer lives farther down in the module; invoked only
@@ -248,16 +244,7 @@ function section(name, x, y, w, h, color = "blue", upper = false) {
 // All original parameter names and patch storage remain compatible.
 // Balanced manufacturing grid, 8 mm-style consistent panel gaps.
 // Main control-dense sections receive space reclaimed from HPF/FILTER/MASTER.
-const upperLayout=[
- ["LFO",52,154],
- ["DCO",214,348],
- ["MIXER",570,211],
- ["HPF",789,82],
- ["FILTER",879,302],
- ["ENV 1 (FILTER)",1189,215],
- ["ENV 2 (AMP)",1412,215],
- ["MASTER",1635,90]
-];
+const upperLayout=[["LFO",52,244],["DCO",304,348],["MIXER",660,211],["HPF",879,82],["FILTER",969,302],["ENV 1 (FILTER)",1279,215],["ENV 2 (AMP)",1502,215]];
 const upperSections=new Map();
 for(const [name,x,w] of upperLayout)
  upperSections.set(name,section(name,x,96,w,231,"blue",true));
@@ -275,7 +262,7 @@ function upperFaders(section,keys,centres,top=46,height=166,width=46){
  keys.forEach(([k,label],i)=>range(section,k,label,centres[i]-width/2,top,width,height));
 }
 // LFO waveform keys are now in the middle; both faders have full 166px travel.
-upperFaders(lfoSection,[["lfoRate","RATE"],["lfoDelay","DELAY"]],[27,127],46,166,38);
+upperFaders(lfoSection,[["lfoRate","RATE"],["lfoDelay","DELAY"]],[31,212],63,155,38);
 upperFaders(mixerSection,[["mix1","OSC 1"],["mix2","OSC 2"],["mixSub","SUB"],["mixNoise","NOISE"]],[33,81,129,177],46,166,40);
 upperFaders(hpfSection,[["hpf","HPF"]],[41],45,151,46);
 const boostButton=button(hpfSection,"bassBoost","BOOST",23,195,36,26,()=>{
@@ -289,9 +276,11 @@ for(const [name,base,xs] of [
  ["ENV 1 (FILTER)",[["filterA","A"],["filterD","D"],["filterS","S"],["filterR","R"]],[25,74,123,172]],
  ["ENV 2 (AMP)",[["ampA","A"],["ampD","D"],["ampS","S"],["ampR","R"]],[25,74,123,172]]
 ])upperFaders(upperSections.get(name),base,[29,81,133,185],46,166,42);
-const masterVolume=rotary(upperSections.get("MASTER"),"volume","VOLUME",7,43,76);
+const masterSection=section("MASTER",1556,350,169,231,"white");
+masterSection.classList.add("sf-master-lower");
+const masterVolume=rotary(masterSection,"volume","VOLUME",12,65,76);
 masterVolume.classList.add("master-volume");
-const masterTune=rotary(upperSections.get("MASTER"),"tune","TUNE",17,140,56);
+const masterTune=rotary(masterSection,"tune","TUNE",103,104,56);
 masterTune.classList.add("master-tune");
 
 // Each oscillator uses a discrete octave display and two hardware arrows
@@ -390,7 +379,66 @@ filterChoices.forEach((name,i)=>{
 const lfoWaveIcons=[5,1,3].map(waveSvg);
 // The three central LFO buttons use the same casing and icon measurements.
 lfoWaveIcons.forEach((art,i)=>button(lfoSection,"lfo-"+i,art,
-  77,68+i*44,28,26,()=>{setParam("lfoWave",i);refreshSwitches();},"wave"));
+  74+i*35,42,30,26,()=>{setParam("lfoWave",i);refreshSwitches();},"wave"));
+// Click the recessed LFO display to open the full routing matrix.
+// Eight destinations share one waveform and speed, each with depth and polarity.
+const lfoRoutes=[
+ ["PITCH","lfoPitch","lfoInvertPitch"],
+ ["PWM","lfoPWM","lfoInvertPWM"],
+ ["FILTER","lfoFilter","lfoInvertFilter"],
+ ["AMPLITUDE","lfoAmp","lfoInvertAmp"],
+ ["PAN","lfoPan","lfoInvertPan"],
+ ["RESONANCE","lfoRes","lfoInvertRes"],
+ ["OSC 2 PITCH","lfoOsc2","lfoInvertOsc2"],
+ ["PHASE SPEED","lfoPhaseSpeed","lfoInvertPhaseSpeed"]
+];
+const lfoDisplay=el("button","sf-lfo-display",lfoSection);
+lfoDisplay.type="button";lfoDisplay.setAttribute("aria-label","Open LFO destinations");
+lfoDisplay.title="LFO destination routing · select amount and invert for each";
+const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
+lfoDisplayCaption.textContent="DESTINATIONS";
+const lfoDisplayValue=el("span","sf-lfo-screen-value",lfoDisplay);
+const lfoDisplayFoot=el("span","sf-lfo-screen-foot",lfoDisplay);
+let lfoDisplaySelected=Math.max(0,lfoRoutes.findIndex(([,key])=>toUnit(key,params[key])>.005));
+function paintLfoDisplay(){
+ const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
+ const [name,key,inv]=lfoRoutes[lfoDisplaySelected]||["NONE",null,null];
+ lfoDisplayValue.textContent=key?name+" "+Math.round(toUnit(key,params[key])*100)+"%":"NONE";
+ lfoDisplayFoot.textContent=key?(params[inv]>=.5?"INV":"NORMAL")+
+  (active.length>(active.some(([,k])=>k===key)?1:0)?"  +"+(active.length-(active.some(([,k])=>k===key)?1:0))+" MORE":""):"CLICK TO ASSIGN";
+}
+const lfoPopup=el("div","sf-lfo-popup",$("#instrument"));
+lfoPopup.hidden=true;
+const popupTitle=el("div","sf-lfo-popup-head",lfoPopup);
+el("strong","",popupTitle).textContent="LFO DESTINATION ROUTING";
+const popupClose=el("button","sf-lfo-popup-close",popupTitle);
+popupClose.type="button";popupClose.textContent="×";
+popupClose.setAttribute("aria-label","Close LFO destinations");
+popupClose.onclick=()=>{lfoPopup.hidden=true;lfoDisplay.focus();};
+const popupSub=el("div","sf-lfo-popup-sub",lfoPopup);
+popupSub.textContent="ONE LFO · INDEPENDENT DEPTH / INVERT";
+for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
+ const [name,key,inv]=lfoRoutes[routeIndex];
+ const row=el("div","sf-lfo-route",lfoPopup);
+ const label=el("label","sf-lfo-route-name",row);label.textContent=name;
+ const slider=el("input","sf-lfo-route-slider",row);
+ slider.type="range";slider.min=0;slider.max=1;slider.step=.001;
+ slider.setAttribute("aria-label",name+" amount");
+ const amount=el("output","sf-lfo-route-amount",row);
+ const invert=el("button","sf-lfo-route-invert",row);
+ invert.type="button";invert.textContent="INV";
+ invert.title=name+" invert modulation direction";
+ invert.onclick=()=>{lfoDisplaySelected=routeIndex;setParam(inv,params[inv]>=.5?0:1);};
+ bind(key,slider,val=>{amount.textContent=Math.round(toUnit(key,val)*100)+"%";paintLfoDisplay();});
+ slider.addEventListener("input",()=>{lfoDisplaySelected=routeIndex;paintLfoDisplay();});
+ if(!bindings.has(inv))bindings.set(inv,[]);
+ const paintInvert=val=>{invert.classList.toggle("on",val>=.5);invert.setAttribute("aria-pressed",String(val>=.5));paintLfoDisplay();};
+ bindings.get(inv).push({input:{value:0},paint:paintInvert});
+ paintInvert(params[inv]);
+}
+lfoDisplay.onclick=()=>{lfoPopup.hidden=false;popupClose.focus();};
+lfoPopup.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();popupClose.click();}});
+paintLfoDisplay();
 const arp = section("ARPEGGIATOR", 52, 350, 316, 231, "white");
 arp.classList.add("arp-vintage","arp-redesign","arp-monitor-revision");
 function setArp(value){
@@ -684,7 +732,7 @@ setInterval(async()=>{
  }catch(e){}finally{miniBusy=false;}
 },650);
 // Combined VOICES / CIRCUIT section: existing parameters, circuits and modes retained.
-const analogPanel=section("VOICES / CIRCUIT",654,350,423,231,"white");
+const analogPanel=section("VOICES / CIRCUIT",654,350,350,231,"white");
 analogPanel.classList.add("track6-analog","sf-combined-voices");
 const ledRow=el("div","voice-leds",analogPanel);
 ledRow.innerHTML=Array.from({length:12},(_,i)=>'<span class="voice-cell"><i class="voice-light"></i><small>'+(i+1)+'</small></span>').join("");
@@ -747,12 +795,11 @@ const characterToggle=button(circuitBox,"characterToggle","TOGGLE",0,0,58,23,()=
  refreshSwitches();
 },"character-toggle");
 characterToggle.title="ON = exclusive circuit, OFF = layered circuits";
-// KEYBOARD and SEQ16 have moved to the performance controls by OCTAVE.
 // Physical two-tier FX strips: two compact controls above one large
 // MIX potentiometer, followed by a dedicated effect ON/OFF rocker.
 for(const [name,x,w,top] of [
- ["DELAY",1085,154,[["delayTime","TIME"],["delayFeedback","FB"]]],
- ["REVERB",1247,154,[["reverbSize","SIZE"],["reverbDamp","DAMP"]]]
+ ["DELAY",1012,128,[["delayTime","TIME"],["delayFeedback","FB"]]],
+ ["REVERB",1148,128,[["reverbSize","SIZE"],["reverbDamp","DAMP"]]]
 ]){
  const sec=section(name,x,350,w,231);
  sec.classList.add('sf-fx-unified');
@@ -771,13 +818,13 @@ for(const [name,x,w,top] of [
  },"sf-fx-on");
  onOff.setAttribute("aria-label",name+" effect on/off");
 }
-const chorus = section("CHORUS",1409,350,154,231);
+const chorus = section("CHORUS",1284,350,128,231);
 chorus.classList.add("sf-fx-unified");
 // Shared big MIX pot at the same top-row position and diameter as FX strips.
-const chorusMix=rotary(chorus,"chorusMix","MIX",(154-54)/2,42,54);
+const chorusMix=rotary(chorus,"chorusMix","MIX",(128-54)/2,42,54);
 chorusMix.classList.add("sf-fx-mix-knob");
 // I and II retain their independent bitmask switches, so both may be on.
-for(const [i,x] of [[1,15],[2,90]]){
+for(const [i,x] of [[1,7],[2,72]]){
  const sw=button(chorus,"chorus"+i,i===1?"I":"II",x,158,49,24,()=>{
    const next=Math.round(params.chorusMode)^i;
    setParam("chorusMode",next);
@@ -789,27 +836,25 @@ for(const [i,x] of [[1,15],[2,90]]){
  lamp.style.left=(x+19.5)+"px";
  lamp.dataset.chorus=i;
 }
-const chorusOnSwitch=button(chorus,"chorus0","ON",(154-49)/2,199,49,24,()=>{
+const chorusOnSwitch=button(chorus,"chorus0","ON",(128-49)/2,199,49,24,()=>{
  const enabled=params.chorusOn<.5;
  if(enabled && Math.round(params.chorusMode)===0)setParam("chorusMode",1);
  setParam("chorusOn",enabled?1:0);
  refreshSwitches();
 },"sf-chorus-off");
 chorusOnSwitch.setAttribute("aria-label","Chorus effect on/off");
-const phase=section("PHASE",1571,350,154,231);
+const phase=section("PHASE",1420,350,128,231);
 phase.classList.add("sf-phase-panel","sf-fx-unified");
-for(const [key,label,x,y] of [["phaseMix","MIX",50,42],["phaseSpeed","SPEED",12,126],["phaseDepth","DEPTH",88,126]]){
+for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",71,126]]){
  const pot=rotary(phase,key,label,x,y,54);pot.classList.add("sf-phase-pot",key==="phaseMix"?"sf-fx-mix-knob":"sf-fx-top-knob");
 }
-button(phase,"fx-phaseOn","ON",52.5,199,49,24,()=>{setParam("phaseOn",params.phaseOn>=.5?0:1);refreshSwitches();},"sf-phase-on");
+button(phase,"fx-phaseOn","ON",39.5,199,49,24,()=>{setParam("phaseOn",params.phaseOn>=.5?0:1);refreshSwitches();},"sf-phase-on");
 const perf = $("#performance"),
   wheel = el("div", "wheel-panel", perf);
 let t = el("span", "wheel-title", wheel);
 t.textContent = "OCTAVE";
-t.style.cssText = "left:40px;top:36px;width:90px";
-// The only display-mode selector is next to the keyboard octave controls.
-button(wheel,"viewKey","KEYBOARD",9,6,74,25,()=>setView("key"));
-button(wheel,"viewSeq","SEQ16",89,6,74,25,()=>setView("seq"));
+t.style.cssText = "left:40px;top:12px;width:90px";
+// SF-POLY remains keyboard and arpeggiator only.
 const oct = el("output", "octave-value", wheel);
 oct.textContent = "0";
 function changeOct(n) {
@@ -820,20 +865,20 @@ button(
   wheel,
   "octDown",
   '<svg viewBox="0 0 24 24"><path d="M19 2L3 12 19 22Z"/></svg>',
-  27,
-  58,
-  33,
-  29,
+  18,
+  39,
+  36,
+  31,
   () => changeOct(-1),
 );
 button(
   wheel,
   "octUp",
   '<svg viewBox="0 0 24 24"><path d="M5 2L21 12 5 22Z"/></svg>',
-  112,
-  58,
-  33,
-  29,
+  117,
+  39,
+  36,
+  31,
   () => changeOct(1),
 );
 for (const [k, label, x] of [
@@ -842,7 +887,7 @@ for (const [k, label, x] of [
 ]) {
   t = el("span", "wheel-title", wheel);
   t.textContent = label;
-  t.style.cssText = `left:${x - 8}px;top:96px;width:54px`;
+  t.style.cssText = `left:${x - 8}px;top:72px;width:54px`;
   const w = el("div", "wheel", wheel);
   w.style.left = x + "px";
   const i = el("input", "", w);
@@ -854,7 +899,7 @@ for (const [k, label, x] of [
   i.setAttribute("aria-label", label + " wheel");
   bind(k, i, (v) => {
     i.title = v.toFixed(2);
-    w.style.setProperty("--wheel-px",Math.round((1-toUnit(k,v))*52+3)+"px");
+    w.style.setProperty("--wheel-px",Math.round((1-toUnit(k,v))*80+3)+"px");
     w.style.filter = `brightness(${1 + Math.abs(v) * 0.12})`;
   });
   if (k === "bend") {
@@ -983,68 +1028,7 @@ function releasePointer(e) {
 keyboard.addEventListener("pointerup", releasePointer);
 keyboard.addEventListener("pointercancel", releasePointer);
 keyboard.addEventListener("lostpointercapture", releasePointer);
-const seq = el("div", "", perf);
-seq.id = "seq-view";
-for (let i = 0; i < 16; i++) {
-  const step = el("div", "seq-step", seq);
-  step.dataset.step = i;
-  step.style.left = 17 + i * 91 + "px";
-  el("span", "step-number", step).textContent = String(i + 1).padStart(2, "0");
-  const f = el("div", "fader", step),
-    lab = el("label", "", f);
-  lab.textContent = "0";
-  el("div", "scale", f);
-  el("div", "slot", f);
-  const cap = el("span", "cap", f),
-    input = el("input", "", f);
-  input.type = "range";
-  input.min = -12;
-  input.max = 12;
-  input.step = 1;
-  input.value = 0;
-  input.setAttribute("aria-label", "Step " + (i + 1));
-  function paint(value = music.seq.steps[i]) {
-    const v = Math.round(value);
-    music.seq.steps[i] = v;
-    input.value = v;
-    lab.textContent = (v > 0 ? "+" : "") + v;
-    cap.style.top = 27 + ((12 - v) / 24) * 87 + "px";
-  }
-  input.oninput = () => {
-    setParam("seqStep" + i, +input.value);
-  };
-  bindings.set("seqStep" + i, [{ input, paint }]);
-  step.paint = paint;
-  paint();
-}
-const so = el("div", "seq-options", seq);
-so.innerHTML =
-  '<button class="hardware" id="seqPlay">▶ PLAY</button><button class="hardware" id="seqPause">Ⅱ PAUSE</button><button class="hardware" id="seqStop">■ STOP</button><label>ROOT <input id="seqRoot" type="number" min="0" max="127" value="48"></label><label>LENGTH <input id="seqLength" type="number" min="1" max="16" value="16"></label><label>DIRECTION <select id="seqDirection"><option value="forward">FORWARD</option><option value="reverse">REVERSE</option><option value="pendulum">PENDULUM</option></select></label><label>RATE <input id="seqRate" type="number" min="0.05" max="40" step=".05" value="4"></label>';
-for (const id of ["seqPlay", "seqPause", "seqStop"])
-  $("#" + id).onclick = () => send({ type: id });
-for (const [id, k, min, max] of [
-  ["seqRoot", "root", 0, 127],
-  ["seqLength", "length", 1, 16],
-  ["seqRate", "rate", 0.05, 40],
-  ["seqDirection", "direction"],
-])
-  $("#" + id).onchange = (e) => {
-    const v =
-      min === undefined
-        ? e.target.value
-        : Math.max(min, Math.min(max, +e.target.value || min));
-    music.seq[k] = v;
-    e.target.value = v;
-    send({ type: "seq", value: { [k]: v } });
-    markPatchDirty();
-  };
-function setView(v) {
-  view = v;
-  keyboard.style.display = v === "key" ? "flex" : "none";
-  seq.style.display = v === "seq" ? "block" : "none";
-  setOn("viewKey", v === "key");
-  setOn("viewSeq", v === "seq");
-}
+function setView(){view="key";keyboard.style.display="flex";}
 function refreshSwitches() {
   for (let i = 0; i < 3; i++) {
     setOn("lfo-" + i, Math.round(params.lfoWave) === i);
@@ -1368,14 +1352,6 @@ function loadPatch(p,sourceId) {
   for (const k of Object.keys(params)) update(k);
   refreshSwitches();
   paintArp();
-  for (const st of document.querySelectorAll(".seq-step")) st.paint();
-  for (const [id, k] of [
-    ["seqRoot", "root"],
-    ["seqLength", "length"],
-    ["seqDirection", "direction"],
-    ["seqRate", "rate"],
-  ])
-    $("#" + id).value = music.seq[k];
   document
     .querySelectorAll(".pressed")
     .forEach((k) => k.classList.remove("pressed"));
@@ -1513,9 +1489,6 @@ $("#import").onchange = async (e) => {
 for (const [k, label] of [
   ["sync", "Hard sync"],
   ["polyMod", "Poly-Mod / cross modulation"],
-  ["lfoPitch", "LFO → pitch"],
-  ["lfoPWM", "LFO → PWM"],
-  ["lfoFilter", "LFO → filter"],
   ["width", "Stereo width"],
 ]) {
   const l = el("label", "", $("#context-controls"));

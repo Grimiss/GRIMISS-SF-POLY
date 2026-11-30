@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-age-hold-v1";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-age-hold-v1";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-lfo-layout-v1";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-lfo-layout-v1";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -586,14 +586,16 @@ export class SynthEngine {
           p.filterR * timing,
         ),
         freq = midiHz(
-          v.note + p.tune + p.bend + lf * (p.lfoPitch + p.mod * 1.2),
+          v.note + p.tune + p.bend + lf * ((p.lfoInvertPitch>=.5?-1:1)*p.lfoPitch + p.mod * 1.2),
         );
       const kind = v.kind;
       const sample = enabled[kind] >= 0.5 && levels[kind] > 0.0001
         ? v.models[kind].tick(freq, p, env, lf, noise) : 0;
       const voiceGain = 10 ** ((card.ageLevel * wear * 2.8) / 20);
-      const x = sample * levels[kind] * gain * amp * voiceGain * v.velocity * 0.14;
-      const pan = ((v.index % 6) / 5 - 0.5) * p.width * 0.85;
+      const tremolo = Math.max(.06,1+lf*(p.lfoInvertAmp>=.5?-1:1)*p.lfoAmp*.95);
+      const x = sample * levels[kind] * gain * amp * voiceGain * v.velocity * 0.14 * tremolo;
+      const pan = clamp(((v.index % 6) / 5 - 0.5) * p.width * 0.85
+         + lf * (p.lfoInvertPan>=.5?-1:1)*p.lfoPan*.46,-.49,.49);
       v.fade = Math.min(1, v.fade + 1 / (this.sr * 0.004));
       const vl = x * Math.sqrt(0.5 - pan) * v.fade + v.tailL * (1 - v.fade),
         vr = x * Math.sqrt(0.5 + pan) * v.fade + v.tailR * (1 - v.fade);
@@ -602,7 +604,7 @@ export class SynthEngine {
       l += vl;
       r += vr;
     }
-    this.fx.tick(l, r, p);
+    this.fx.tick(l, r, p, lfo);
     this.left = Number.isFinite(this.fx.left) ? this.fx.left : 0;
     this.right = Number.isFinite(this.fx.right) ? this.fx.right : 0;
     this.frame++;
