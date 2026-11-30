@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261128-arp-redesign-v1";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261128-voice-age-v1";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-age-hold-v1";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-age-hold-v1";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -576,8 +576,8 @@ export class SynthEngine {
       const age = (this.frame - v.born) / this.sr,
         lf = lfo * (p.lfoDelay ? Math.min(1, age / p.lfoDelay) : 1),
         card = v.models[v.kind],
-        wear = Math.pow(clamp(p.analogDetune, 0, 1), 1.35),
-        timing = 1 + card.ageEnvelope * wear * 0.1,
+        wear = Math.pow(clamp(p.analogDetune, 0, 1), 1.05),
+        timing = 1 + card.ageEnvelope * wear * 0.23,
         amp = v.amp.tick(p.ampA * timing, p.ampD * timing, p.ampS, p.ampR * timing),
         env = v.env.tick(
           p.filterA * timing,
@@ -591,7 +591,7 @@ export class SynthEngine {
       const kind = v.kind;
       const sample = enabled[kind] >= 0.5 && levels[kind] > 0.0001
         ? v.models[kind].tick(freq, p, env, lf, noise) : 0;
-      const voiceGain = 10 ** ((card.ageLevel * wear * 1.2) / 20);
+      const voiceGain = 10 ** ((card.ageLevel * wear * 2.8) / 20);
       const x = sample * levels[kind] * gain * amp * voiceGain * v.velocity * 0.14;
       const pan = ((v.index % 6) / 5 - 0.5) * p.width * 0.85;
       v.fade = Math.min(1, v.fade + 1 / (this.sr * 0.004));

@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261128-phase-v1";
-import { AudioClient } from "./audio/client.js?v=20261128-phase-v1";
+} from "./parameters.js?v=20261130-age-hold-v1";
+import { AudioClient } from "./audio/client.js?v=20261130-age-hold-v1";
 import {
   factory,
   factoryGroups,
@@ -690,7 +690,7 @@ const ledRow=el("div","voice-leds",analogPanel);
 ledRow.innerHTML=Array.from({length:12},(_,i)=>'<span class="voice-cell"><i class="voice-light"></i><small>'+(i+1)+'</small></span>').join("");
 const voiceBox=el("div","sf-combined-voice-box",analogPanel);
 const controls=el("div","track6-controls",voiceBox);
-for(const [label,k] of [["ANALOG","analog"],["VOICE AGE DRIFT","analogDetune"]]){
+for(const [label,k] of [["ANALOG","analog"],["AGE DRIFT","analogDetune"]]){
  const wrap=el("label","track6-knob",controls);
  const caption=el("span","analog-caption",wrap);caption.textContent=label;
  const rail=el("div","analog-rail",wrap);
@@ -885,11 +885,15 @@ function releaseLatchedKeys(){
 }
 let latchSerial=0;
 function latchNote(note, velocity, visual=note){
- if(keyHoldMode==="replace") releaseLatchedKeys();
+ // With HOLD enabled, a second press of the same pitch switches it OFF.
+ // Check before REPLACE clears the group so both modes toggle correctly.
  if(latchedKeys.has(note)){
    send({type:"off",id:latchedKeys.get(note)});
    latchedKeys.delete(note);
+   visualNote(visual,false);
+   return;
  }
+ if(keyHoldMode==="replace") releaseLatchedKeys();
  const id="latch:"+note+":"+(++latchSerial);
  latchedKeys.set(note,id);
  visualNote(visual,true);
@@ -901,7 +905,20 @@ function updateKeyOptions(){
  }
  velocityButton.textContent="VELOCITY";
 }
-holdButton.onclick=()=>{keyHold=!keyHold;if(!keyHold)releaseLatchedKeys();updateKeyOptions();};
+holdButton.onclick=()=>{
+ const enabling=!keyHold;
+ if(enabling){
+   // Release any notes already down before changing to latch mode.
+   // In particular, do not strand outstanding normal MIDI note IDs.
+   releaseInputs();
+   for(const ids of midiQueues.values())for(const id of ids)send({type:"off",id});
+   midiQueues.clear();
+   document.querySelectorAll(".key.pressed").forEach(k=>k.classList.remove("pressed"));
+ }
+ keyHold=enabling;
+ if(!keyHold)releaseLatchedKeys();
+ updateKeyOptions();
+};
 addButton.onclick=()=>{keyHoldMode="add";updateKeyOptions();};
 replaceButton.onclick=()=>{keyHoldMode="replace";updateKeyOptions();};
 velocityButton.onclick=()=>{velocitySensitive=!velocitySensitive;updateKeyOptions();};
@@ -1136,11 +1153,16 @@ function midiMessage(port, event) {
     type = code & 240,
     key = port.id + ":" + ch + ":" + n;
   if (type === 144 && v > 0) {
-    const id = "midi:" + key + ":" + midiSerial++;
-    if (!midiQueues.has(key)) midiQueues.set(key, []);
-    midiQueues.get(key).push(id);
-    if(keyHold) latchNote(n,v/127,n);
-    else {send({type:"on",id,note:n,velocity:velocitySensitive?v/127:1});visualNote(n,true);}
+    if(keyHold){
+      // Repeated MIDI note-on toggles latched pitch; note-off is ignored.
+      latchNote(n,v/127,n);
+    }else{
+      const id = "midi:" + key + ":" + midiSerial++;
+      if (!midiQueues.has(key)) midiQueues.set(key, []);
+      midiQueues.get(key).push(id);
+      send({type:"on",id,note:n,velocity:velocitySensitive?v/127:1});
+      visualNote(n,true);
+    }
   } else if (type === 128 || (type === 144 && v === 0)) {
     const id = midiQueues.get(key)?.shift();
     if (id && !keyHold) send({ type: "off", id });
@@ -1200,7 +1222,7 @@ $("#midi").onclick=()=>connectMIDI(false);
 window.addEventListener("load",()=>connectMIDI(true),{once:true});
 const presetButton = el("button","preset-launch",$("#brand"));
 presetButton.type="button";
-presetButton.textContent="Initialize";
+presetButton.textContent="Silken Strings";
 presetButton.setAttribute("aria-label","Open full preset browser");
 presetButton.title="Current preset · click to browse";
 const prevPresetButton=el("button","preset-header-nav preset-previous",$("#brand"));
@@ -1242,6 +1264,7 @@ browser.innerHTML=`
  <div class="preset-browser-head">
    <div><span class="preset-eyebrow">SOUND LIBRARY</span><h3>Factory &amp; User Presets</h3></div>
    <div class="preset-browser-tools">
+     <button type="button" class="preset-browser-initialize" id="preset-browser-initialize" title="Reset all sound controls to initial defaults">INITIALIZE</button>
      <span class="preset-sound-count">8 SOUND GROUPS · 160 PATCHES</span>
      <input id="preset-search" type="search" placeholder="Find a sound…" aria-label="Search presets">
    </div>
@@ -1263,6 +1286,10 @@ for(const child of [...dialog.children]){
 
 const presetResults=browser.querySelector("#preset-browser-list");
 const presetSearch=browser.querySelector("#preset-search");
+browser.querySelector("#preset-browser-initialize").onclick=()=>{
+ initializeSynth();
+ dialog.close();
+};
 // Factory library is organised exclusively by sound category.
 presetSearch.addEventListener("input",renderPresetBrowser);
 function renderPresetBrowser(){
@@ -1358,6 +1385,19 @@ function loadPatch(p,sourceId) {
   updatePresetHeader();
   renderPresetBrowser();
 }
+// Explicit full initialisation resets sound, sequence, automation and
+// the independent keyboard performance controls. User presets are untouched.
+function initializeSynth(){
+ loadPatch(patch("Initialize"),"init");
+ keyHold=false;keyHoldMode="add";velocitySensitive=false;
+ updateKeyOptions();
+ octave=0;oct.textContent="0";
+ setView("key");
+ heldPointers.clear();
+ computerHeld.clear();
+ midiQueues.clear();
+ document.querySelectorAll(".key.pressed").forEach(k=>k.classList.remove("pressed"));
+}
 async function capture(name = current.name) {
   let state = { params, ...music };
   if (initialized) {
@@ -1439,7 +1479,7 @@ $("#delete").onclick = () => {
     }
   }
 };
-$("#init").onclick = () => loadPatch(patch("Initialize"),"init");
+$("#init").onclick = initializeSynth;
 $("#export").onclick = async () => {
   try {
     const p = await capture(),
@@ -1506,8 +1546,9 @@ function scale() {
 }
 window.addEventListener("resize", scale);
 scale();
-fillPresets();
-updatePresetHeader();renderPresetBrowser();
+// The first STRINGS sound is the startup preset. Initialize stays in the browser.
+fillPresets("f0");
+loadPatch(factory[0],"f0");
 document.addEventListener("wheel",e=>{
  const input=e.target.closest?.('input[type="range"]');
  if(!input || input.disabled) return;
