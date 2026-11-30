@@ -1508,18 +1508,52 @@ for (const [k, label] of [
     i.title = v.toFixed(3);
   });
 }
-function scale() {
-  // Fit the complete 1774×887 panel within the usable viewport. No scrollbars.
-  // Reserve footer height and a few pixels for browser rounding.
-  const footer = document.querySelector("footer");
-  const footerHeight = footer ? footer.getBoundingClientRect().height : 48;
-  const availW = Math.max(1,window.innerWidth-8);
-  const availH = Math.max(1,window.innerHeight-footerHeight-8);
-  const s=Math.min(availW/1774,availH/887);
-  $("#instrument").style.zoom=s;
-  $("#instrument").style.transform="none";
-  $("#viewport").style.height=Math.floor(887*s)+"px";
-  $("#instrument").style.marginBottom="0px";
+// Responsive hardware layout: when height limits scale, use otherwise-wasted
+// horizontal room as *real panel width*, never as a stretched image.
+const upperWeights={LFO:.28,DCO:.23,MIXER:.09,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.09,"ENV 2 (AMP)":.08};
+const lowerWeights={"ARPEGGIATOR":.06,"AUTOMATION":.09,"VOICES / CIRCUIT":.26,"DELAY":.10,"REVERB":.10,"CHORUS":.10,"PHASE":.10,"MASTER":.19};
+const sectionBase=[...document.querySelectorAll("#panel .section")].map(node=>({
+ node,upper:node.classList.contains("upper"),name:node.dataset.section,
+ left:Number.parseFloat(node.style.left),width:Number.parseFloat(node.style.width)
+}));
+const whiteCount=whites.length;
+function scale(){
+ const footer=document.querySelector("footer");
+ const footerHeight=footer?footer.getBoundingClientRect().height:48;
+ const availW=Math.max(1,window.innerWidth-8);
+ const availH=Math.max(1,window.innerHeight-footerHeight-8);
+ const heightScale=availH/887;
+ // Up to 300 genuine logical pixels may be added when landscape ratio permits.
+ const extra=Math.max(0,Math.min(300,Math.floor(availW/heightScale)-1774));
+ const logicalW=1774+extra;
+ const s=Math.min(availW/logicalW,heightScale);
+ const instrument=$("#instrument");
+ instrument.style.width=logicalW+"px";
+ instrument.style.zoom=s;
+ instrument.style.transform="none";
+ instrument.style.marginLeft=Math.max(0,(availW-logicalW*s)/2)+"px";
+ instrument.style.marginBottom="0px";
+ $("#viewport").style.height=Math.floor(887*s)+"px";
+ $("#brand").style.width=(1689+extra)+"px";
+ document.querySelectorAll("#instrument>.rail").forEach(rail=>rail.style.width=(1690+extra)+"px");
+ for(const upper of [true,false]){
+  const list=sectionBase.filter(sec=>sec.upper===upper).sort((a,b)=>a.left-b.left);
+  const weights=upper?upperWeights:lowerWeights;
+  let leftGrow=0;
+  for(const section of list){
+   const gain=extra*(weights[section.name]||0);
+   section.node.style.left=(section.left+leftGrow)+"px";
+   section.node.style.width=(section.width+gain)+"px";
+   section.node.style.setProperty("--sf-grow",gain+"px");
+   leftGrow+=gain;
+  }
+ }
+ keyboard.style.width=(1482+extra)+"px";
+ for(const [note,key] of keys){
+  if(whites.includes(note))continue;
+  const before=whites.filter(n=>n<note).length;
+  key.style.left=(before/whiteCount*(1482+extra)-16)+"px";
+ }
 }
 window.addEventListener("resize", scale);
 scale();
