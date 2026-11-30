@@ -110,13 +110,13 @@
  top:41px!important;gap:2px!important;
 }
 #instrument .section.sf-combined-voices .sf-combined-voice-box{
- left:8px!important;top:76px!important;width:143px!important;height:155px!important;
+ left:8px!important;top:72px!important;width:143px!important;height:155px!important;
 }
 #instrument .section.sf-combined-voices .track6-controls{
  left:1px!important;right:6px!important;top:0!important;
 }
 #instrument .section.sf-combined-voices .sf-combined-circuit-box{
- left:160px!important;top:76px!important;width:179px!important;height:155px!important;
+ left:160px!important;top:72px!important;width:179px!important;height:155px!important;
 }
 #instrument .section.sf-combined-voices .sf-circuit-slide-wrap,
 #instrument .section.sf-combined-voices .sf-circuit-slide-wrap .analog-rail{
@@ -126,10 +126,10 @@
  left:143px!important;
 }
 #instrument .section.sf-combined-voices .track6-modes{
- top:132px!important;left:1px!important;right:6px!important;
+ top:126px!important;left:1px!important;right:6px!important;
 }
 #instrument .section.sf-combined-voices #characterToggle{
- top:132px!important;left:calc(50% - 34px)!important;
+ top:126px!important;left:calc(50% - 34px)!important;
 }
 
 /* Four identical narrow FX bays; top MIX, paired lower controls and bottom ON.
