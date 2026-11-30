@@ -49,10 +49,6 @@ const audio = new AudioClient((state) => {
     led.style.opacity = String(0.18 + value * 0.82);
     led.classList.toggle("lit",value > 0.03);
   });
-  for (let i = 0; i < 16; i++)
-    document
-      .querySelector(`[data-step="${i}"]`)
-      ?.classList.toggle("active", state.seqPlaying && state.seqIndex === i);
   setOn("autoRec", state.autoRecording);
   setOn("autoPlay", state.autoPlaying);
   // The track viewer lives farther down in the module; invoked only
@@ -799,7 +795,6 @@ const characterToggle=button(circuitBox,"characterToggle","TOGGLE",0,0,58,23,()=
  refreshSwitches();
 },"character-toggle");
 characterToggle.title="ON = exclusive circuit, OFF = layered circuits";
-// KEYBOARD and SEQ16 have moved to the performance controls by OCTAVE.
 // Physical two-tier FX strips: two compact controls above one large
 // MIX potentiometer, followed by a dedicated effect ON/OFF rocker.
 for(const [name,x,w,top] of [
@@ -1357,7 +1352,6 @@ function loadPatch(p,sourceId) {
   for (const k of Object.keys(params)) update(k);
   refreshSwitches();
   paintArp();
-  for (const st of document.querySelectorAll(".seq-step")) st.paint();
   document
     .querySelectorAll(".pressed")
     .forEach((k) => k.classList.remove("pressed"));
