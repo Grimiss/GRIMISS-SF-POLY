@@ -1204,9 +1204,89 @@ $("#audio").onclick = () => ready().catch(() => {});
 $("#panic").onclick = panic;
 let midiAccess;
 const midiQueues = new Map();
+// MIDI selection is local to this synth, independent of stored sound presets.
+const midiSettingsKey="sf-poly-12-midi-input-settings";
+let midiControllerId="all", midiChannel=0; // 0 = OMNI, 1..16 = selected channel
+try{
+ const saved=JSON.parse(localStorage.getItem(midiSettingsKey)||"{}");
+ if(typeof saved.controller==="string")midiControllerId=saved.controller;
+ if(Number.isInteger(saved.channel)&&saved.channel>=0&&saved.channel<=16)midiChannel=saved.channel;
+}catch{}
+const midiControllerLabel=document.getElementById("midi-controller-label");
+const midiChannelLabel=document.getElementById("midi-channel-label");
+const midiSettingsPopup=document.getElementById("midi-settings-popup");
+const midiDeviceSelect=document.getElementById("midi-device-select");
+const midiChannelSelect=document.getElementById("midi-channel-select");
+const midiSettingsButton=document.getElementById("midi-settings-open");
+const midiSettingsClose=document.getElementById("midi-settings-close");
+for(let ch=0;ch<=16;ch++){
+ const opt=document.createElement("option");
+ opt.value=String(ch);opt.textContent=ch===0?"OMNI · All channels":"Channel "+ch;
+ midiChannelSelect.append(opt);
+}
+function availableMidiInputs(){
+ return midiAccess?[...midiAccess.inputs.values()].filter(port=>port.state!=="disconnected"):[];
+}
+function updateMidiSettingsDisplay(){
+ const inputs=availableMidiInputs();
+ const selected=inputs.find(port=>port.id===midiControllerId);
+ midiControllerLabel.textContent=selected?selected.name||"MIDI Controller":midiControllerId==="all"?(inputs.length===1?(inputs[0].name||"MIDI Controller"):inputs.length?inputs.length+" MIDI INPUTS":"NOT CONNECTED"):"DISCONNECTED";
+ midiControllerLabel.title=selected?.name||midiControllerLabel.textContent;
+ midiChannelLabel.textContent=midiChannel===0?"OMNI":String(midiChannel).padStart(2,"0");
+ const previous=midiDeviceSelect.value;
+ midiDeviceSelect.replaceChildren();
+ const allOpt=document.createElement("option");
+ allOpt.value="all";allOpt.textContent="All connected MIDI inputs";midiDeviceSelect.append(allOpt);
+ for(const port of inputs){
+  const option=document.createElement("option");option.value=port.id;
+  option.textContent=port.name||"Unnamed MIDI input";
+  midiDeviceSelect.append(option);
+ }
+ if(midiControllerId!=="all"&&!selected){
+  const missing=document.createElement("option");
+  missing.value=midiControllerId;missing.textContent="Selected controller · disconnected";
+  midiDeviceSelect.append(missing);
+ }
+ midiDeviceSelect.value=midiControllerId;
+ midiChannelSelect.value=String(midiChannel);
+ document.getElementById("midi-settings-hint").textContent=inputs.length
+  ?inputs.length+" MIDI input"+(inputs.length===1?"":"s")+" available"
+  :"No MIDI inputs detected. Connect a controller, then select CONNECT MIDI.";
+}
+function saveMidiSettings(){
+ try{localStorage.setItem(midiSettingsKey,JSON.stringify({controller:midiControllerId,channel:midiChannel}));}catch{}
+ updateMidiSettingsDisplay();
+}
+midiDeviceSelect.addEventListener("change",()=>{
+ if(midiControllerId!==midiDeviceSelect.value)panic();
+ midiControllerId=midiDeviceSelect.value;saveMidiSettings();
+});
+midiChannelSelect.addEventListener("change",()=>{
+ const value=Number(midiChannelSelect.value);
+ if(value!==midiChannel)panic();
+ midiChannel=value;saveMidiSettings();
+});
+function closeMidiSettings(){midiSettingsPopup.hidden=true;}
+midiSettingsButton.addEventListener("click",()=>{
+ updateMidiSettingsDisplay();
+ midiSettingsPopup.hidden=false;
+ midiDeviceSelect.focus();
+});
+midiSettingsClose.addEventListener("click",closeMidiSettings);
+midiSettingsPopup.addEventListener("pointerdown",event=>{
+ if(event.target===midiSettingsPopup)closeMidiSettings();
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&!midiSettingsPopup.hidden){closeMidiSettings();event.stopPropagation();}
+});
+updateMidiSettingsDisplay();
 let midiSerial = 0;
 function midiMessage(port, event) {
+  if(midiControllerId!=="all"&&port.id!==midiControllerId)return;
+  // System real-time clock is channel-less: filter it by device, not channel.
   if(receiveArpMidiClock(event))return;
+  if(!event.data?.length)return;
+  if(event.data[0]<0xF0&&midiChannel!==0&&((event.data[0]&15)+1)!==midiChannel)return;
   const [code, n, v = 0] = event.data,
     ch = code & 15,
     type = code & 240,
@@ -1245,10 +1325,12 @@ async function connectMIDI(automatic=false){
     for(const port of midiAccess.inputs.values())
       port.onmidimessage=(event)=>midiMessage(port,event);
     status("MIDI connected · "+midiAccess.inputs.size+" input(s)");
+    updateMidiSettingsDisplay();
     return;
   }
   if(!navigator.requestMIDIAccess){
     if(!automatic)status("MIDI: Web MIDI is unavailable in this browser");
+    updateMidiSettingsDisplay();
     return;
   }
   midiConnecting=true;
@@ -1261,6 +1343,7 @@ async function connectMIDI(automatic=false){
       $("#midi").textContent=n?"MIDI CONNECTED":"CONNECT MIDI";
       $("#midi").title=n?"MIDI connected · "+n+" input(s)":"No MIDI input detected; reconnect devices";
       status("MIDI connected · "+n+" input(s)");
+      updateMidiSettingsDisplay();
     };
     midiAccess.onstatechange=(event)=>{
       if(event.port.state==="disconnected"){
