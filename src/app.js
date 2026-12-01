@@ -1549,6 +1549,8 @@ function scale(){
    section.node.style.width=(section.width+gain)+"px";
    section.node.style.setProperty("--sf-grow",gain+"px");
    section.node.style.setProperty("--sf-grow-half",(gain/2)+"px");
+   section.node.style.setProperty("--sf-grow-quarter",(gain/4)+"px");
+   section.node.style.setProperty("--sf-grow-threequarter",(gain*3/4)+"px");
    leftGrow+=gain;
   }
  }
