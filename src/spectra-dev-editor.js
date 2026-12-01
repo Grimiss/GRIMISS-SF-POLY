@@ -13,6 +13,11 @@ window.addEventListener("load",() => {
    background:#111b20;color:#e3e7e5;border:1px solid #56aee1;border-radius:8px;
    box-shadow:0 6px 20px #000b;font:12px/1.35 Arial,sans-serif}
  #sf-dev-toolbar strong{font:800 14px/1.2 Arial,sans-serif;color:#79cbf4}
+ #sf-dev-drag-handle{cursor:move;touch-action:none;user-select:none;display:flex;
+  align-items:center;justify-content:space-between;margin:-4px -3px 8px;padding:4px;
+  border-bottom:1px solid #456574;color:#82c9f1;font-weight:800;
+  letter-spacing:.3px}
+ #sf-dev-drag-handle small{font-weight:400;color:#aec6cf;letter-spacing:0}
  #sf-dev-toolbar .sf-dev-tools{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
  #sf-dev-toolbar button,#sf-dev-toolbar select{border:1px solid #66818d;background:#23343d;
    color:#e7edf1;border-radius:4px;padding:5px 8px;cursor:pointer;font:12px Arial,sans-serif}
@@ -73,7 +78,9 @@ window.addEventListener("load",() => {
  const toolbar=document.createElement("aside");
  toolbar.id="sf-dev-toolbar";
  toolbar.innerHTML=`
- <strong>SPECTRA-12 · DEVELOPMENT</strong>
+ <div id="sf-dev-drag-handle" title="Drag to reposition the development toolbar">
+  <strong>SPECTRA-12 · DEVELOPMENT</strong><small>↕ DRAG BOX</small>
+ </div>
  <small>Click or select an element, drag to move, use the cyan corner to resize. Text stays its original size.</small>
  <div class="sf-dev-tools">
   <select id="sf-dev-mode" aria-label="Select type"><option value="all">Everything</option><option value="controls">Controls / screens</option><option value="sections">Panels / outlines</option><option value="rails">Blue dividing rails</option><option value="header">Header / logo</option></select><select id="sf-dev-picker" aria-label="Choose specific element" title="Select any element, including overlapping controls"><option value="">Select an element…</option></select>
@@ -104,6 +111,30 @@ window.addEventListener("load",() => {
  <input id="sf-dev-file" type="file" accept=".json,application/json" hidden />
  `;
  document.body.append(toolbar);
+ // Drag only by the toolbar handle so editing buttons remain clickable.
+ const toolbarHandle=document.getElementById("sf-dev-drag-handle");
+ let toolbarDrag=null;
+ toolbarHandle.addEventListener("pointerdown",e=>{
+  if(e.button!==0 && e.pointerType==="mouse")return;
+  const r=toolbar.getBoundingClientRect();
+  toolbarDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+  toolbarHandle.setPointerCapture?.(e.pointerId);
+  e.preventDefault();e.stopPropagation();
+ });
+ toolbarHandle.addEventListener("pointermove",e=>{
+  if(!toolbarDrag||toolbarDrag.pointer!==e.pointerId)return;
+  const d=toolbarDrag;
+  const left=Math.max(0,Math.min(window.innerWidth-toolbar.offsetWidth,d.left+e.clientX-d.x));
+  const top=Math.max(0,Math.min(window.innerHeight-toolbar.offsetHeight,d.top+e.clientY-d.y));
+  toolbar.style.setProperty("left",left+"px","important");
+  toolbar.style.setProperty("top",top+"px","important");
+  toolbar.style.setProperty("right","auto","important");
+  toolbar.style.setProperty("bottom","auto","important");
+  e.preventDefault();
+ });
+ const stopToolbar=e=>{if(toolbarDrag?.pointer===e.pointerId)toolbarDrag=null};
+ toolbarHandle.addEventListener("pointerup",stopToolbar);
+ toolbarHandle.addEventListener("pointercancel",stopToolbar);
  const keyTarget=document.createElement("div");keyTarget.id="sf-dev-key-target";keyTarget.tabIndex=-1;
  keyTarget.setAttribute("aria-label","Layout editor keyboard movement");document.body.append(keyTarget);
  const focusKeys=()=>{try{keyTarget.focus({preventScroll:true})}catch(_){keyTarget.focus()}};
@@ -143,12 +174,18 @@ window.addEventListener("load",() => {
   "#instrument .section h2","#instrument .wheel-panel","#instrument .wheel",
   "#instrument .octave-panel","#instrument .keyboard"
  ].join(",");
- const elements=[...document.querySelectorAll(selector)];
+ // Exclude new LFO buttons from historic numbering: preserve all JSON element IDs.
+ const extraLfoButtons=[...document.querySelectorAll(".lfo-extra-wave")];
+ const elements=[...document.querySelectorAll(selector)].filter(el=>!extraLfoButtons.includes(el));
  const lookup=new Map();
  elements.forEach((element,i)=>{const id="e"+String(i).padStart(3,"0");element.dataset.devId=id;lookup.set(id,element)});
  // Append header motifs after the legacy selector sequence: old JSON eIDs stay stable.
  for(const el of document.querySelectorAll("#instrument #brand .brand-mark")){
   const id="e"+String(lookup.size).padStart(3,"0");el.dataset.devId=id;lookup.set(id,el);elements.push(el);
+ }
+ for(const el of extraLfoButtons){
+  const id="e"+String(lookup.size).padStart(3,"0");
+  el.dataset.devId=id;lookup.set(id,el);elements.push(el);
  }
  let selected=null,gesture=null,history=[];
  const selectedSet=new Set();
@@ -226,7 +263,7 @@ window.addEventListener("load",() => {
   focusKeys();
  };
  let changed=new Map();
- const storageKey="spectra12-dev-v7-layout";
+ const storageKey="spectra12-dev-v8-layout";
  // Use isolated v6 edits; preserve balanced v5 base and avoid broken older panel layouts.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
@@ -238,7 +275,8 @@ window.addEventListener("load",() => {
  // e061 was 2px wide in the export; preserve its x/y but restore a usable 44px fader.
  // The user's 1 Dec v6 JSON (58 entries): apply all except the 3 DCO
  // edits so OSCILLATORS is fully restored from the working synth layout.
- const originalEdits=[["e014",7,63,38,155],["e019",55,80,235,145],["e015",302,63,38,155],["e056",18,44,46,135.8439115806334],["e057",23,199,36,26],["e060",72.49974064193766,46,44,166],["e061",13,46,44,166],["e070",74,138,45,26],["e068",74,92,45,26],["e069",16,138,45,26],["e067",15,92,45,26],["e066",72,46,45,26],["e065",15,46,45,26],["e064",69,0,45,26],["e063",15,0,45,26],["e062",132,46,44,166],["e000",43,11,1853,61],["e002",364,4,321,48],["e124",211,48,46,60],["e076",173,46,42,166],["e074",63.005172737977816,46,42,166],["e075",117.99835056048552,46,42,166],["e082",173,46,42,166],["e079",8,45.76320561065914,42,166],["e080",63.005056282487814,46,42,166],["e081",117.99835056048552,46,42,166],["e125",211,122,44,60],["e123",217,207,37,27],["e119",49.80211516406865,207,37,27],["e120",91.60428855051946,207,37,27],["e121",133.40640371458812,207,37,27],["e122",175.19658329031418,207,37,27],["e126",802,349.2370023338845,349,247],["e139",41.9285491695249,0,44,13],["e140",0,14,128,24],["e143",41.66775094097889,0,45,13],["e144",0,14,128,24],["e147",41,0,47,12],["e148",0,14,128,24],["e010",41,333,1854,11],["e011",41,600,1854,11],["e001",89,-5,257,72],["e004",1031,19.659038059451525,289,23],["e003",731.7452573442562,20,276,22],["e181",4,18.5182705952571,62,25],["e153",10,134,48,73],["e154",81,134,48,73],["e159",10,134,48,73],["e160",81,134,48,73],["e166",14,167,45,24],["e167",80,166,45,24],["e172",10,123,48,73],["e117",5,44,201.5780442096833,148],["e137",169,72,163,155],["e129",11,72,141,155]];
+ // Latest v7 layout: 114 items. OSC columns retain chosen overall area but buttons are uniform.
+ const originalEdits=[["e014",7,63,38,155,"absolute"],["e019",55,80,235,145,"absolute"],["e015",302,63,38,155,"absolute"],["e056",18,44,46,135.8439115806334,"absolute"],["e057",23,199,36,26,"absolute"],["e060",72.49974064193766,46,44,166,"absolute"],["e061",13,46,44,166,"absolute"],["e070",74,138,45,26,"absolute"],["e068",74,92,45,26,"absolute"],["e069",16,138,45,26,"absolute"],["e067",15,92,45,26,"absolute"],["e066",72,46,45,26,"absolute"],["e065",15,46,45,26,"absolute"],["e064",69,0,45,26,"absolute"],["e063",15,0,45,26,"absolute"],["e062",132,46,44,166,"absolute"],["e000",43,10,1853,61,"absolute"],["e002",324,3,355,53,"absolute"],["e124",279,48,46,60,"absolute"],["e076",173,46,42,166,"absolute"],["e074",63.005172737977816,46,42,166,"absolute"],["e075",117.99835056048552,46,42,166,"absolute"],["e082",173,46,42,166,"absolute"],["e079",8,45.76320561065914,42,166,"absolute"],["e080",63.005056282487814,46,42,166,"absolute"],["e081",117.99835056048552,46,42,166,"absolute"],["e125",279,122,44,60,"absolute"],["e123",222.56341222743785,207,47,27,"absolute"],["e119",52.70672361313944,207,37,27,"absolute"],["e120",95.02868756424013,206,37,27,"absolute"],["e121",137.13758523260094,207,37,27,"absolute"],["e122",179.85307426471385,207,37,27,"absolute"],["e126",802,349.2370023338845,349,247,"absolute"],["e139",41.9285491695249,0,44,13,"absolute"],["e140",0,14,128,24,"absolute"],["e143",41.66775094097889,0,45,13,"absolute"],["e144",0,14,128,24,"absolute"],["e147",41,0,47,12,"absolute"],["e148",0,14,128,24,"absolute"],["e010",41,332,1854,11,"absolute"],["e011",41,602,1854,11,"absolute"],["e001",142,-1,163,59,"absolute"],["e004",1031,18.35767326732673,289,23,"absolute"],["e003",732,18.511188086886644,276,22,"absolute"],["e181",4,16.98211490445064,92,25,"absolute"],["e153",10,134,48,73,"absolute"],["e154",81,134,48,73,"absolute"],["e159",10,134,48,73,"absolute"],["e160",81,134,48,73,"absolute"],["e166",14,167,45,24,"absolute"],["e167",80,166,45,24,"absolute"],["e172",10,123,48,73,"absolute"],["e117",10,44,262,143,"absolute"],["e137",169,72,163,155,"absolute"],["e129",11,72,141,155,"absolute"],["e033",310,46,30,166,"absolute"],["e032",263,46,30,166,"absolute"],["e042",3,5,34,22,"absolute"],["e043",3,32,34,22,"absolute"],["e044",3,59,34,22,"absolute"],["e045",3,86,34,22,"absolute"],["e046",3,113,34,22,"absolute"],["e047",3,140,34,22,"absolute"],["e035",-6,5,34,22,"absolute"],["e036",-6,32,34,22,"absolute"],["e037",-6,59,34,22,"absolute"],["e038",-6,86,34,22,"absolute"],["e039",-6,113,34,22,"absolute"],["e040",-6,140,34,22,"absolute"],["e016",120,47,30,26,"absolute"],["e017",157.0059531108825,47,30,26,"absolute"],["e018",194,47,30,26,"absolute"],["e150",47,135.9919109954788,68,24,"absolute"],["e134",-6,10,42,24,"absolute"],["e156",44,207,49,24,"absolute"],["e135",43,10,40,24,"absolute"],["e136",89,10,44,24,"absolute"],["e132",0,86.01821065551515,127,34,"static"],["e131",0,45.008162300896615,127,34,"static"],["e130",0,3.998142997021041,127,34,"static"],["e178",223,623,1646,244,"absolute"],["e175",46,617,171,254,"absolute"],["e128",9,44,329,23,"absolute"],["e110",11,182.23700233388453,48,64,"absolute"],["e111",91.25335380674187,183,48,64,"absolute"],["e112",171.4932911736965,183,48,64,"absolute"],["e113",251.74663042660103,183,48,64,"absolute"],["e114",332,183,48,64,"absolute"],["e092",112,40,275,73,"absolute"],["e096",112,129,46,22,"absolute"],["e107",350,129,29,22,"absolute"],["e094",10,130,46,22,"absolute"],["e097",10,155,46,22,"absolute"],["e098",61,155,46,22,"absolute"],["e095",61,130,46,22,"absolute"],["e099",112,155,46,22,"absolute"],["e101",218,130,29,22,"absolute"],["e102",251,130,29,22,"absolute"],["e104",251,155,29,22,"absolute"],["e103",218,155,29,22,"absolute"],["e106",317,130,29,22,"absolute"],["e109",350,155,29,22,"absolute"],["e108",317,155,29,22,"absolute"],["e093",9,115,145,14,"absolute"],["e100",218,115,66,14,"absolute"],["e105",315,115,68,14,"absolute"],["e090",60,75,44,27,"absolute"],["e087",52,350,397.8031377770528,245.47400466776907,"absolute"],["e115",459,350,335.4338936633269,247,"absolute"],["e118",9.993543216497468,207,37,27,"absolute"],["e008",1729,8.759990969384244,108,41,"absolute"],["e005",1353,8.9910910499433,275,42,"absolute"],["e006",1638,8.984853304675857,37,41,"absolute"],["e007",1683,8.984853304675857,37,41,"absolute"]];
  function mode(){return $("sf-dev-mode").value}
  function validFor(el){
   if(!el)return false;
@@ -298,11 +336,21 @@ window.addEventListener("load",() => {
   for(const [k,v] of [["left",d.x],["top",d.y],["width",d.w],["height",d.h]]){
    if(Number.isFinite(v))el.style.setProperty(k,Math.max(k==="width"||k==="height"?2:-1000,Math.min(4000,v))+"px","important");
   }
+  // A resized fader must also move its cap within its shortened cutout.
+  // The synthesis UI previously calculated travel from original h only.
+  if(el.classList.contains("fader")){
+   const input=el.querySelector('input[type="range"]');
+   const cap=el.querySelector(".cap");
+   if(input&&cap){
+    const u=Math.max(0,Math.min(1,Number(input.value)||0));
+    cap.style.top=(27+(1-u)*(Math.max(52,d.h)-43))+"px";
+   }
+  }
   changed.set(el.dataset.devId,{x:d.x,y:d.y,w:d.w,h:d.h,position:d.position});
   store();
  }
  // The editor always starts with the submitted JSON, not the old layout.
- for(const [id,x,y,w,h] of originalEdits){
+ for(const [id,x,y,w,h,position] of originalEdits){
   const el=lookup.get(id);if(!el)continue;
   const old=snapshot(el);
   // Brand width is responsive and must not overflow narrower screens.
@@ -312,6 +360,23 @@ window.addEventListener("load",() => {
  // Development v5 restores the previously approved v2 layout:
  // DO NOT independently reposition or resize whole panels from screenshots.
  // Earlier v4 screenshot overrides caused panels and controls to drift apart.
+ // Precisely align the three ANALOG / AGE DRIFT / GRIT slider centres
+ // with DIGITAL / VINTAGE / CLASSIC, without changing their label sizes.
+ const voicePanel=document.querySelector('[data-section="VOICES / CIRCUIT"]');
+ if(voicePanel){
+  const voiceKnobs=[...voicePanel.querySelectorAll(".track6-knob")];
+  const circuitRails=[...voicePanel.querySelectorAll(".sf-circuit-lane .analog-rail")];
+  for(let i=0;i<Math.min(3,voiceKnobs.length,circuitRails.length);i++){
+   const knob=voiceKnobs[i],rail=knob.querySelector(".analog-rail"),target=circuitRails[i];
+   if(!rail||!target)continue;
+   const vr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
+   const k=snapshot(knob);
+   const scale=(vr.width/Math.max(1,rail.offsetWidth))||1;
+   k.y+=(tr.top+tr.height/2-vr.top-vr.height/2)/scale;
+   k.x=0; // the rails remain centred in the dedicated voice-fader column
+   apply(knob,k);
+  }
+ }
  // Last saved changes take precedence over the screenshot starting point.
  try{
   if(Array.isArray(savedAtLoad))for(const [id,d] of savedAtLoad){
@@ -429,7 +494,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v7.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v8.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
@@ -457,5 +522,5 @@ window.addEventListener("load",() => {
    location.reload();
   }
  };
- status("Loaded new JSON: 55 edits; OSCILLATORS restored unchanged · "+elements.length+" selectable elements.");
+ status("Loaded latest 114 layout edits, with evenly spaced OSC buttons · "+elements.length+" selectable elements.");
 },{once:true});

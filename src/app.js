@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-grit-v2";
-import { AudioClient } from "./audio/client.js?v=20261201-grit-v2";
+} from "./parameters.js?v=20261201-lfo6-v8";
+import { AudioClient } from "./audio/client.js?v=20261201-lfo6-v8";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-grit-v2";
+} from "./presets.js?v=20261201-lfo6-v8";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
@@ -146,7 +146,7 @@ function range(parent, k, label, x, y, w, h) {
   input.value = toUnit(k, params[k]);
   bind(k, input, (v) => {
     const u = toUnit(k, v);
-    cap.style.top = 27 + (1 - u) * (h - 43) + "px";
+    cap.style.top = 27 + (1 - u) * (Math.max(52,box.offsetHeight||h) - 43) + "px";
     // Parameter value stays available to assistive technology while dragging.
     // Native browser title tooltips obscure the slot and are intentionally disabled.
     input.removeAttribute("title");
@@ -378,10 +378,20 @@ filterChoices.forEach((name,i)=>{
  b.classList.toggle("on",Math.round(params.filterModel)===i);
 });
 // LFO shares the exact DCO waveform shapes, stroke and SVG viewport.
-const lfoWaveIcons=[5,1,3].map(waveSvg);
-// The three central LFO buttons use the same casing and icon measurements.
-lfoWaveIcons.forEach((art,i)=>button(lfoSection,"lfo-"+i,art,
-  74+i*35,42,30,26,()=>{setParam("lfoWave",i);refreshSwitches();},"wave"));
+const lfoWaveIcons=[
+ waveSvg(5),waveSvg(1),waveSvg(3),
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 19L32 3V19"/></svg>',
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3L32 19V3"/></svg>',
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M2 14H9V5H17V18H25V9H34"/></svg>'
+];
+lfoWaveIcons.forEach((art,i)=>{
+ const b=button(lfoSection,"lfo-"+i,art,73+i*36,47,30,26,()=>{
+  setParam("lfoWave",i);refreshSwitches();
+ },"wave");
+ b.title=["Sine","Triangle","Square","Rising ramp","Falling ramp","Sample and hold"][i];
+ b.setAttribute("aria-label","LFO "+b.title);
+ if(i>=3)b.classList.add("lfo-extra-wave");
+});
 // Click the recessed LFO display to open the full routing matrix.
 // Eight destinations share one waveform and speed, each with depth and polarity.
 const lfoRoutes=[
@@ -851,7 +861,7 @@ const chorusOnSwitch=button(chorus,"chorus0","ON",(128-49)/2,199,49,24,()=>{
 chorusOnSwitch.setAttribute("aria-label","Chorus effect on/off");
 const phase=section("PHASE",1460,350,128,231);
 phase.classList.add("sf-phase-panel","sf-fx-unified");
-for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",71,126]]){
+for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",66,126]]){
  const pot=rotary(phase,key,label,x,y,54);pot.classList.add("sf-phase-pot",key==="phaseMix"?"sf-fx-mix-knob":"sf-fx-top-knob");
 }
 button(phase,"fx-phaseOn","ON",39.5,199,49,24,()=>{setParam("phaseOn",params.phaseOn>=.5?0:1);refreshSwitches();},"sf-phase-on");
@@ -1036,11 +1046,11 @@ keyboard.addEventListener("pointercancel", releasePointer);
 keyboard.addEventListener("lostpointercapture", releasePointer);
 function setView(){view="key";keyboard.style.display="flex";}
 function refreshSwitches() {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++)
     setOn("lfo-" + i, Math.round(params.lfoWave) === i);
+  for (let i = 0; i < 3; i++)
     for (let osc = 1; osc <= 2; osc++)
       setOn(`wave${osc}-${i}`, Math.round(params["wave" + osc]) === i);
-  }
   for(let osc=1;osc<=2;osc++) for(let i=3;i<6;i++) setOn(`wave${osc}-${i}`,Math.round(params["wave"+osc])===i);
   setOn("bassBoost",params.bassBoost>=.5);
   setOn("characterToggle",params.characterToggle>=.5);

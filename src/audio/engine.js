@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-grit-v2";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-grit-v2";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-lfo6-v8";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-lfo6-v8";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -55,6 +55,8 @@ export class SynthEngine {
     this.latched = new Map();
     this.sustain = false;
     this.lfoPhase = 0;
+    this.lfoHold = 0;
+    this.lfoHoldReady = false;
     this.seed = 1234567;
     this.music = initialMusic();
     this.arpIndex = 0;
@@ -193,6 +195,8 @@ export class SynthEngine {
     this.seqPlaying = false;
     this.arpOwner = this.seqOwner = null;
     this.lfoPhase = 0;
+    this.lfoHold = 0;
+    this.lfoHoldReady = false;
     this.fx.clear();
     for (const v of this.voices)
       for (const m of v.models) {
@@ -556,15 +560,22 @@ export class SynthEngine {
         this.p[k] = k === "filterModel" ? this.target[k] :
           this.p[k] + (this.target[k] - this.p[k]) * this.smooth;
     const p = this.p;
-    this.lfoPhase = (this.lfoPhase + p.lfoRate / this.sr) % 1;
-    let lfo =
-      p.lfoWave < 0.5
-        ? Math.sin(TAU * this.lfoPhase)
-        : p.lfoWave < 1.5
-          ? 1 - 4 * Math.abs(this.lfoPhase - 0.5)
-          : this.lfoPhase < 0.5
-            ? 1
-            : -1;
+    // Keep original waveform indices 0-2; new bipolar ramps are 3/4,
+    // sample-and-hold is 5, with a new random value only at cycle wrap.
+    const deltaLfo=p.lfoRate/this.sr;
+    const wrappedLfo=this.lfoPhase+deltaLfo>=1;
+    this.lfoPhase=(this.lfoPhase+deltaLfo)%1;
+    const lw=Math.round(p.lfoWave);
+    if(lw!==5)this.lfoHoldReady=false;
+    if(lw===5 && (wrappedLfo||!this.lfoHoldReady)){
+      this.lfoHold=this.random()*2-1;
+      this.lfoHoldReady=true;
+    }
+    const lfo=lw===0?Math.sin(TAU*this.lfoPhase):
+      lw===1?1-4*Math.abs(this.lfoPhase-.5):
+      lw===2?(this.lfoPhase<.5?1:-1):
+      lw===3?(2*this.lfoPhase-1):
+      lw===4?(1-2*this.lfoPhase):this.lfoHold;
     const noise = this.random() * 2 - 1;
     const levels = [p.levelP5, p.levelP6, p.levelJuno];
     const enabled = [p.enableP5, p.enableP6, p.enableJuno];
