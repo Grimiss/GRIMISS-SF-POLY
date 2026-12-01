@@ -1513,8 +1513,8 @@ for (const [k, label] of [
 }
 // Responsive hardware layout: when height limits scale, use otherwise-wasted
 // horizontal room as *real panel width*, never as a stretched image.
-const upperWeights={LFO:.44,DCO:.13,MIXER:.06,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.07,"ENV 2 (AMP)":.07};
-const lowerWeights={"ARPEGGIATOR":.45,"AUTOMATION":.08,"VOICES / CIRCUIT":.14,"DELAY":.07,"REVERB":.07,"CHORUS":.07,"PHASE":.07,"MASTER":.05};
+const upperWeights={LFO:.41,DCO:.13,MIXER:.06,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.09,"ENV 2 (AMP)":.08};
+const lowerWeights={"ARPEGGIATOR":.43,"AUTOMATION":.08,"VOICES / CIRCUIT":.14,"DELAY":.07,"REVERB":.07,"CHORUS":.07,"PHASE":.07,"MASTER":.07};
 const sectionBase=[...document.querySelectorAll("#panel .section")].map(node=>({
  node,upper:node.classList.contains("upper"),name:node.dataset.section,
  left:Number.parseFloat(node.style.left),width:Number.parseFloat(node.style.width)
