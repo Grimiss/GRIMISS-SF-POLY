@@ -75,9 +75,9 @@
 /* Spread five ARP knobs horizontally over the new 397px base. Extra
    responsive width distributes across the row without enlarging knobs. */
 #instrument .section.arp-redesign .arp-pot-arpRate{left:11px!important}
-#instrument .section.arp-redesign .arp-pot-arpGate{left:calc(91px + var(--sf-grow,0px) * .25)!important}
-#instrument .section.arp-redesign .arp-pot-arpSwing{left:calc(171px + var(--sf-grow,0px) * .5)!important}
-#instrument .section.arp-redesign .arp-pot-arpChance{left:calc(251px + var(--sf-grow,0px) * .75)!important}
+#instrument .section.arp-redesign .arp-pot-arpGate{left:calc(91px + var(--sf-grow-quarter,0px))!important}
+#instrument .section.arp-redesign .arp-pot-arpSwing{left:calc(171px + var(--sf-grow-half,0px))!important}
+#instrument .section.arp-redesign .arp-pot-arpChance{left:calc(251px + var(--sf-grow-threequarter,0px))!important}
 #instrument .section.arp-redesign .arp-pot-arpEvolve{left:calc(331px + var(--sf-grow,0px))!important}
 
 /* AUTOMATION: equal left/right bezels on a deeper, narrower CRT;
