@@ -409,9 +409,18 @@ lfoDisplay.type="button";lfoDisplay.setAttribute("aria-label","Open LFO destinat
 lfoDisplay.title="LFO destination routing · select amount and invert for each";
 const lfoDisplayCaption=el("span","sf-lfo-screen-head",lfoDisplay);
 lfoDisplayCaption.textContent="DESTINATIONS";
+const lfoWaveReadout=el("span","sf-lfo-wave-readout",lfoDisplay);
+lfoWaveReadout.setAttribute("aria-label","LFO waveform");
 const lfoDisplayList=el("span","sf-lfo-screen-list",lfoDisplay);
 const displayNames={"OSC 2 PITCH":"OSC 2","PHASE SPEED":"PHASE SPD","AMPLITUDE":"AMP","RESONANCE":"RES"};
 function paintLfoDisplay(){
+ const wave=Math.max(0,Math.min(5,Math.round(params.lfoWave)));
+ const waveNames=["SINE","TRI","SQR","RAMP+","RAMP−","S&H"];
+ const waveArt=[waveSvg(5),waveSvg(1),waveSvg(3),
+  '<svg viewBox="0 0 36 22"><path d="M3 19L32 3V19"/></svg>',
+  '<svg viewBox="0 0 36 22"><path d="M3 3L32 19V3"/></svg>',
+  '<svg viewBox="0 0 36 22"><path d="M2 14H9V5H17V18H25V9H34"/></svg>'];
+ lfoWaveReadout.innerHTML=waveArt[wave]+'<span>'+waveNames[wave]+'</span>';
  lfoDisplayList.replaceChildren();
  const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
  if(!active.length){el("span","sf-lfo-none",lfoDisplayList).textContent="NONE · TAP TO ASSIGN";return;}
@@ -601,6 +610,7 @@ function updateMiniStatus(state){
  const wasRecording=miniRecording;
  miniRecording=!!state.autoRecording;
  miniPlaying=!!state.autoPlaying;
+ paintMiniStatus();
  if(wasRecording&&!miniRecording&&audio.node){
   audio.snapshot().then(snap=>{music.automation=snap.automation;renderAutomationMini(snap.automation,snap.autoPosition||0);}).catch(()=>{});
  }
@@ -622,6 +632,15 @@ for(let i=0;i<8;i++){
  const line=el("div","sf-mini-line",track);
  const playhead=el("div","sf-mini-playhead",track);
  miniRows.push({label,track,line,playhead});
+}
+const miniStatus=el("div","sf-mini-status",mini);
+miniStatus.textContent="STOP";
+function paintMiniStatus(){
+ const status=miniRecording?"REC":miniPlaying?"PLAY":"STOP";
+ const mode=music.automation.overdub?"OVERDUB":"REPLACE";
+ const loop=music.automation.loop?" · LOOP":"";
+ miniStatus.textContent=status+(status==="STOP"?"":" · "+mode)+loop;
+ miniStatus.dataset.state=status;
 }
 function renderAutomationMini(auData=music.automation,position=0){
  const events=Array.isArray(auData?.events)?auData.events:[];
@@ -664,6 +683,7 @@ function renderAutomationMini(auData=music.automation,position=0){
  mini.setAttribute("aria-label",lanes.size+" recorded automation parameters; length "+miniTime.textContent);
 }
 renderAutomationMini();
+paintMiniStatus();
 
 // Uniform screen-printed transport icons; colour belongs to the glyph, not the switch.
 const ico = (paths,viewBox="0 0 24 24") =>
@@ -691,6 +711,7 @@ autoActions.forEach(([id, icon, label, type], i) =>
         music.automation[k] = !music.automation[k];
         send({ type: "autoOptions", value: { [k]: music.automation[k] } });
         refreshSwitches();
+        paintMiniStatus();
         markPatchDirty();
       } else if (
         id !== "autoClear" ||
@@ -869,7 +890,7 @@ const perf = $("#performance"),
   wheel = el("div", "wheel-panel", perf);
 let t = el("span", "wheel-title", wheel);
 t.textContent = "OCTAVE";
-t.style.cssText = "left:40px;top:12px;width:90px";
+t.style.cssText = "left:40px;top:3px;width:90px";
 // SF-POLY remains keyboard and arpeggiator only.
 const oct = el("output", "octave-value", wheel);
 oct.textContent = "0";
@@ -882,7 +903,7 @@ button(
   "octDown",
   '<svg viewBox="0 0 24 24"><path d="M19 2L3 12 19 22Z"/></svg>',
   18,
-  39,
+  29,
   36,
   31,
   () => changeOct(-1),
@@ -892,7 +913,7 @@ button(
   "octUp",
   '<svg viewBox="0 0 24 24"><path d="M5 2L21 12 5 22Z"/></svg>',
   117,
-  39,
+  29,
   36,
   31,
   () => changeOct(1),
@@ -903,7 +924,7 @@ for (const [k, label, x] of [
 ]) {
   t = el("span", "wheel-title", wheel);
   t.textContent = label;
-  t.style.cssText = `left:${x - 8}px;top:72px;width:54px`;
+  t.style.cssText = `left:${x - 8}px;top:65px;width:54px`;
   const w = el("div", "wheel", wheel);
   w.style.left = x + "px";
   const i = el("input", "", w);
@@ -1065,6 +1086,7 @@ function refreshSwitches() {
   for(const [id,mode] of [["arpUp","up"],["arpPendulum","pendulum"],["arpDown","down"],["arpRandom","random"],["arpPlayed","played"],["arpWalk","walk"]])
    setOn(id,music.arp.mode===mode);
   if(typeof paintArp==="function")paintArp(music.arp.rate);
+  if(typeof paintMiniStatus==="function")paintMiniStatus();
   for (let i = 1; i <= 4; i++) setOn("range" + i, music.arp.range === i);
   for(const n of [4,8,16,32])setOn("arpDiv"+n,(music.arp.division||16)===n);
   setOn("autoLoop", music.automation.loop);
