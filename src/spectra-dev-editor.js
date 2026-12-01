@@ -13,6 +13,11 @@ window.addEventListener("load",() => {
    background:#111b20;color:#e3e7e5;border:1px solid #56aee1;border-radius:8px;
    box-shadow:0 6px 20px #000b;font:12px/1.35 Arial,sans-serif}
  #sf-dev-toolbar strong{font:800 14px/1.2 Arial,sans-serif;color:#79cbf4}
+ #sf-dev-drag-handle{cursor:move;touch-action:none;user-select:none;display:flex;
+  align-items:center;justify-content:space-between;margin:-4px -3px 8px;padding:4px;
+  border-bottom:1px solid #456574;color:#82c9f1;font-weight:800;
+  letter-spacing:.3px}
+ #sf-dev-drag-handle small{font-weight:400;color:#aec6cf;letter-spacing:0}
  #sf-dev-toolbar .sf-dev-tools{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
  #sf-dev-toolbar button,#sf-dev-toolbar select{border:1px solid #66818d;background:#23343d;
    color:#e7edf1;border-radius:4px;padding:5px 8px;cursor:pointer;font:12px Arial,sans-serif}
@@ -73,7 +78,9 @@ window.addEventListener("load",() => {
  const toolbar=document.createElement("aside");
  toolbar.id="sf-dev-toolbar";
  toolbar.innerHTML=`
- <strong>SPECTRA-12 · DEVELOPMENT</strong>
+ <div id="sf-dev-drag-handle" title="Drag to reposition the development toolbar">
+  <strong>SPECTRA-12 · DEVELOPMENT</strong><small>↕ DRAG BOX</small>
+ </div>
  <small>Click or select an element, drag to move, use the cyan corner to resize. Text stays its original size.</small>
  <div class="sf-dev-tools">
   <select id="sf-dev-mode" aria-label="Select type"><option value="all">Everything</option><option value="controls">Controls / screens</option><option value="sections">Panels / outlines</option><option value="rails">Blue dividing rails</option><option value="header">Header / logo</option></select><select id="sf-dev-picker" aria-label="Choose specific element" title="Select any element, including overlapping controls"><option value="">Select an element…</option></select>
@@ -104,6 +111,30 @@ window.addEventListener("load",() => {
  <input id="sf-dev-file" type="file" accept=".json,application/json" hidden />
  `;
  document.body.append(toolbar);
+ // Drag only by the toolbar handle so editing buttons remain clickable.
+ const toolbarHandle=document.getElementById("sf-dev-drag-handle");
+ let toolbarDrag=null;
+ toolbarHandle.addEventListener("pointerdown",e=>{
+  if(e.button!==0 && e.pointerType==="mouse")return;
+  const r=toolbar.getBoundingClientRect();
+  toolbarDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+  toolbarHandle.setPointerCapture?.(e.pointerId);
+  e.preventDefault();e.stopPropagation();
+ });
+ toolbarHandle.addEventListener("pointermove",e=>{
+  if(!toolbarDrag||toolbarDrag.pointer!==e.pointerId)return;
+  const d=toolbarDrag;
+  const left=Math.max(0,Math.min(window.innerWidth-toolbar.offsetWidth,d.left+e.clientX-d.x));
+  const top=Math.max(0,Math.min(window.innerHeight-toolbar.offsetHeight,d.top+e.clientY-d.y));
+  toolbar.style.setProperty("left",left+"px","important");
+  toolbar.style.setProperty("top",top+"px","important");
+  toolbar.style.setProperty("right","auto","important");
+  toolbar.style.setProperty("bottom","auto","important");
+  e.preventDefault();
+ });
+ const stopToolbar=e=>{if(toolbarDrag?.pointer===e.pointerId)toolbarDrag=null};
+ toolbarHandle.addEventListener("pointerup",stopToolbar);
+ toolbarHandle.addEventListener("pointercancel",stopToolbar);
  const keyTarget=document.createElement("div");keyTarget.id="sf-dev-key-target";keyTarget.tabIndex=-1;
  keyTarget.setAttribute("aria-label","Layout editor keyboard movement");document.body.append(keyTarget);
  const focusKeys=()=>{try{keyTarget.focus({preventScroll:true})}catch(_){keyTarget.focus()}};
@@ -305,6 +336,16 @@ window.addEventListener("load",() => {
   for(const [k,v] of [["left",d.x],["top",d.y],["width",d.w],["height",d.h]]){
    if(Number.isFinite(v))el.style.setProperty(k,Math.max(k==="width"||k==="height"?2:-1000,Math.min(4000,v))+"px","important");
   }
+  // A resized fader must also move its cap within its shortened cutout.
+  // The synthesis UI previously calculated travel from original h only.
+  if(el.classList.contains("fader")){
+   const input=el.querySelector('input[type="range"]');
+   const cap=el.querySelector(".cap");
+   if(input&&cap){
+    const u=Math.max(0,Math.min(1,Number(input.value)||0));
+    cap.style.top=(27+(1-u)*(Math.max(52,d.h)-43))+"px";
+   }
+  }
   changed.set(el.dataset.devId,{x:d.x,y:d.y,w:d.w,h:d.h,position:d.position});
   store();
  }
@@ -319,6 +360,23 @@ window.addEventListener("load",() => {
  // Development v5 restores the previously approved v2 layout:
  // DO NOT independently reposition or resize whole panels from screenshots.
  // Earlier v4 screenshot overrides caused panels and controls to drift apart.
+ // Precisely align the three ANALOG / AGE DRIFT / GRIT slider centres
+ // with DIGITAL / VINTAGE / CLASSIC, without changing their label sizes.
+ const voicePanel=document.querySelector('[data-section="VOICES / CIRCUIT"]');
+ if(voicePanel){
+  const voiceKnobs=[...voicePanel.querySelectorAll(".track6-knob")];
+  const circuitRails=[...voicePanel.querySelectorAll(".sf-circuit-lane .analog-rail")];
+  for(let i=0;i<Math.min(3,voiceKnobs.length,circuitRails.length);i++){
+   const knob=voiceKnobs[i],rail=knob.querySelector(".analog-rail"),target=circuitRails[i];
+   if(!rail||!target)continue;
+   const vr=rail.getBoundingClientRect(),tr=target.getBoundingClientRect();
+   const k=snapshot(knob);
+   const scale=(vr.width/Math.max(1,rail.offsetWidth))||1;
+   k.y+=(tr.top+tr.height/2-vr.top-vr.height/2)/scale;
+   k.x=0; // the rails remain centred in the dedicated voice-fader column
+   apply(knob,k);
+  }
+ }
  // Last saved changes take precedence over the screenshot starting point.
  try{
   if(Array.isArray(savedAtLoad))for(const [id,d] of savedAtLoad){
