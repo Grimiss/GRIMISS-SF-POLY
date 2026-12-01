@@ -31,7 +31,7 @@ const positions=coordinates.map(([id,x,y,w,h])=>({el:elements[Number(id.slice(1)
   // Filter models belong to a real CSS grid. The historical JSON includes
   // individual absolute positions, which were silently overriding that grid.
   // Leave their IDs in enumeration, but never apply those eight old edits.
-  .filter(p=>p.el && !p.el.classList.contains("filter-choice") &&
+  .filter(p=>p.el && !p.el.matches("#brand strong,#brand .subtitle,#brand .stripes,#brand .preset-header-nav,#brand .preset-header-save") && !p.el.classList.contains("filter-choice") &&
     [p.x,p.y,p.w,p.h].every(Number.isFinite));
 function apply(){
  for(const p of positions){
