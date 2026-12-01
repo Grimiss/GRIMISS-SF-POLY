@@ -10,13 +10,23 @@ const selector="#instrument > .rail,#instrument .sf-wood-cheek,#instrument #bran
 // Preserve precisely the Development Edition's original element numbering,
 // including appended logo mark and the three appended LFO waveform keys.
 const extra=[...document.querySelectorAll(".lfo-extra-wave")];
-const newArp=[...document.querySelectorAll("#arpDot,#arpTrip")];
+// New TIME heading and DOT/TRI switches were added after the 118-element
+// locked JSON was captured. Exclude ALL three from the old numbering.
+const newArp=[...document.querySelectorAll("#arpDot,#arpTrip,.arp-label-time")];
 // Newly added buttons must not change any approved v8 JSON index.
 // Brand mark remains e181; LFO new keys remain e182–e184.
 const elements=[...document.querySelectorAll(selector)]
  .filter(el=>!extra.includes(el)&&!newArp.includes(el));
 for(const el of document.querySelectorAll("#instrument #brand .brand-mark"))elements.push(el);
 elements.push(...extra,...newArp);
+// Abort visibly instead of moving unrelated controls if a future change
+// silently alters legacy DOM enumeration.
+const layoutAnchor=elements[87]?.dataset.section==="ARPEGGIATOR" &&
+ elements[115]?.dataset.section==="AUTOMATION";
+if(!layoutAnchor){
+ console.error("SPECTRA layout mapping changed; keeping safe original CSS positions");
+ return;
+}
 const positions=coordinates.map(([id,x,y,w,h])=>({el:elements[Number(id.slice(1))],x,y,w,h,id}))
   .filter(p=>p.el && [p.x,p.y,p.w,p.h].every(Number.isFinite));
 function apply(){
