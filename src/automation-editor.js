@@ -1,7 +1,7 @@
 /* SF-POLY automation clip editor — isolated UI; no synthesizer panel changes.
  * Converts legacy timestamp lanes into editable, non-destructive clips.
  * Editing is committed via the audio thread's autoEdit message. */
-export function createAutomationEditor({getAutomation,applyAutomation,getSnapshot}){
+export function createAutomationEditor({getAutomation,applyAutomation,getSnapshot,getTransportState,onTransport}){
  const mk=(tag,cls,parent,txt)=>{
   const e=document.createElement(tag);if(cls)e.className=cls;
   if(txt!==undefined)e.textContent=txt;
@@ -22,6 +22,34 @@ export function createAutomationEditor({getAutomation,applyAutomation,getSnapsho
  const ruler=mk("div","sf-ae-ruler",timeline);
  const playMarker=mk("div","sf-ae-ruler-playhead",ruler);
  const lanesBox=mk("div","sf-ae-lanes",timeline);
+ const transport=mk("div","sf-ae-transport",win);
+ const transportButtons=new Map();
+ for(const [action,label,glyph] of [
+  ["Rec","REC","●"],["Play","PLAY","▶"],["Stop","STOP","■"],
+  ["Loop","LOOP","↻"],["Overdub","OVR","⊞"],["Clear","CLR","×"]
+ ]){
+  const button=mk("button","sf-ae-transport-button",transport);
+  button.type="button";button.title=label;
+  button.setAttribute("aria-label",label+" automation");
+  mk("span","sf-ae-transport-glyph",button,glyph);
+  mk("span","sf-ae-transport-label",button,label);
+  button.addEventListener("click",()=>{
+   onTransport?.(action);
+   refreshTransport();
+   // An engine response refreshes REC/PLAY; option toggles update immediately.
+   if(action==="Loop"||action==="Overdub")requestAnimationFrame(refreshTransport);
+  });
+  transportButtons.set(action,button);
+ }
+ function refreshTransport(){
+  const state=getTransportState?.()||{};
+  for(const [action,key] of [["Rec","recording"],["Play","playing"],["Loop","loop"],["Overdub","overdub"]]){
+   const button=transportButtons.get(action);
+   const active=!!state[key];
+   button?.classList.toggle("on",active);
+   button?.setAttribute("aria-pressed",String(active));
+  }
+ }
  const footer=mk("footer","sf-ae-footer",win);
  const hint=mk("span","",footer,"Select or drag a clip. Drag its edges to trim; double-click to split.");
  let state=null,selected=null,playhead=0,history=[],future=[],sequence=0,viewDuration=30;
@@ -277,6 +305,7 @@ export function createAutomationEditor({getAutomation,applyAutomation,getSnapsho
   playhead=state.loopStart||0;
   overlay.hidden=false;
   update(false);
+  refreshTransport();
  }
- return {open,close:hide,isOpen:()=>!overlay.hidden};
+ return {open,close:hide,refreshTransport,isOpen:()=>!overlay.hidden};
 }
