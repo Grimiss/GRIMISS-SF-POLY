@@ -1,4 +1,4 @@
-import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-juno-v1";
+import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-grit-v2";
 export function patch(name, params = {}) {
   return {
     format: "grimiss-sf-poly",
