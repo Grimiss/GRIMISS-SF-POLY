@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-lfo6-v8";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-lfo6-v8";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-gui-final";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-gui-final";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -397,7 +397,10 @@ export class SynthEngine {
       for(let oct=0;oct<a.range;oct++)for(const n of notes)expanded.push(n+oct*12);
       const step=this.arpStep++;
       const div=[4,8,16,32].includes(a.division)?a.division:16;
-      const period=this.sr/clamp(a.rate*div/16,.05,40);
+      // Dotted increases step duration by 50%; triplets use 2/3 duration.
+      // Timing remains derived from internal BPM or incoming MIDI-clock BPM.
+      const timingFactor=a.timing==="dotted"?1.5:a.timing==="triplet"?2/3:1;
+      const period=(this.sr/clamp(a.rate*div/16,.05,40))*timingFactor;
       const swing=clamp(this.p.arpSwing,0,.75);
       const stepLength=period*(step%2?1-swing*.45:1+swing*.45);
       if(expanded.length){

@@ -132,7 +132,7 @@ export function toUnit(k, v) {
   );
 }
 export const initialMusic = () => ({
-  arp: { on: false, mode: "up", hold: false, range: 1, rate: 5, clock: "internal", division: 16 },
+  arp: { on: false, mode: "up", hold: false, range: 1, rate: 5, clock: "internal", division: 16, timing: "straight" },
   seq: {
     root: 48,
     length: 16,

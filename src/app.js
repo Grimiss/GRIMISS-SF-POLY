@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-lfo6-v8";
-import { AudioClient } from "./audio/client.js?v=20261201-lfo6-v8";
+} from "./parameters.js?v=20261201-gui-final";
+import { AudioClient } from "./audio/client.js?v=20261201-gui-final";
 import {
   factory,
   factoryGroups,
@@ -13,8 +13,10 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-lfo6-v8";
+} from "./presets.js?v=20261201-gui-final";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
+// The hardware faceplate is not selectable copy text. Preset/editor fields
+// remain normal editable inputs and textareas.
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
     const n = document.createElement(tag);
@@ -422,12 +424,13 @@ function paintLfoDisplay(){
   '<svg viewBox="0 0 36 22"><path d="M2 14H9V5H17V18H25V9H34"/></svg>'];
  lfoWaveReadout.innerHTML=waveArt[wave]+'<span>'+waveNames[wave]+'</span>';
  lfoDisplayList.replaceChildren();
- const active=lfoRoutes.filter(([,k])=>toUnit(k,params[k])>=.005);
- if(!active.length){el("span","sf-lfo-none",lfoDisplayList).textContent="NONE · TAP TO ASSIGN";return;}
- for(const [name,key,inv] of active){
+ // Every destination is visible, including inactive routes, as on hardware.
+ for(const [name,key,inv] of lfoRoutes){
   const line=el("span","sf-lfo-screen-line",lfoDisplayList);
   el("span","sf-lfo-screen-name",line).textContent=displayNames[name]||name;
-  el("span","sf-lfo-screen-pct",line).textContent=Math.round(toUnit(key,params[key])*100)+"%";
+  const level=toUnit(key,params[key]);
+  line.classList.toggle("inactive",level<.005);
+  el("span","sf-lfo-screen-pct",line).textContent=level<.005?"—":Math.round(level*100)+"%";
   el("span","sf-lfo-screen-inv",line).textContent=params[inv]>=.5?"INV":"";
  }
 }
@@ -552,12 +555,19 @@ for(const [id,mode,label,x,y] of [
  ["arpRandom","random","RND",10,148],["arpPlayed","played","PLAY",61,148],
  ["arpWalk","walk","WALK",112,148]
 ])button(arp,id,label,x,y,46,22,()=>setArp({mode}),"arp-mode");
-arpText("OCT",171,109,66);
+// Clear separation: ORDER | OCT | DIV | DOT/TRI.
+arpText("OCT",176,109,62);
 for(let n=1;n<=4;n++)
- button(arp,"range"+n,String(n),172+((n-1)%2)*33,123+Math.floor((n-1)/2)*25,29,22,()=>setArp({range:n}),"arp-range");
-arpText("DIV",241,109,67);
-for(const [div,label,x,y] of [[4,"1/4",242,123],[8,"1/8",275,123],[16,"1/16",242,148],[32,"1/32",275,148]])
- button(arp,"arpDiv"+div,label,x,y,29,22,()=>setArp({division:div}),"arp-division");
+ button(arp,"range"+n,String(n),177+((n-1)%2)*31,123+Math.floor((n-1)/2)*25,27,22,()=>setArp({range:n}),"arp-range");
+arpText("DIV",254,109,62);
+for(const [div,label,x,y] of [[4,"1/4",255,123],[8,"1/8",286,123],[16,"1/16",255,148],[32,"1/32",286,148]])
+ button(arp,"arpDiv"+div,label,x,y,27,22,()=>setArp({division:div}),"arp-division");
+arpText("TIME",327,109,60);
+for(const [mode,label,y] of [["dotted","DOT",123],["triplet","TRI",148]]){
+ const id=mode==="dotted"?"arpDot":"arpTrip";
+ button(arp,id,label,333,y,45,22,
+   ()=>setArp({timing:music.arp.timing===mode?"straight":mode}),"arp-timing");
+}
 for(const [key,label,x] of [
  ["arpRate","SPEED",11],["arpGate","GATE",72],["arpSwing","SWING",133],
  ["arpChance","CHANCE",194],["arpEvolve","EVOLVE",255]
@@ -862,7 +872,7 @@ chorus.classList.add("sf-fx-unified");
 const chorusMix=rotary(chorus,"chorusMix","MIX",(128-54)/2,42,54);
 chorusMix.classList.add("sf-fx-mix-knob");
 // I and II retain their independent bitmask switches, so both may be on.
-for(const [i,x] of [[1,7],[2,72]]){
+for(const [i,x] of [[1,14],[2,80]]){
  const sw=button(chorus,"chorus"+i,i===1?"I":"II",x,158,49,24,()=>{
    const next=Math.round(params.chorusMode)^i;
    setParam("chorusMode",next);
@@ -960,7 +970,7 @@ addButton.type="button";addButton.textContent="ADD";
 const replaceButton=el("button","key-option",keyControlPanel);
 replaceButton.type="button";replaceButton.textContent="REPLACE";
 const velocityButton=el("button","key-option key-velocity",keyControlPanel);
-velocityButton.type="button";velocityButton.textContent="VELOCITY";
+velocityButton.type="button";velocityButton.textContent="VELOCITY SENS";
 velocityButton.title="Enable note velocity sensitivity (off by default)";
 function releaseLatchedKeys(){
  for(const [note,id] of latchedKeys){send({type:"off",id});visualNote(note-octave*12,false);visualNote(note,false);}
@@ -1091,6 +1101,8 @@ function refreshSwitches() {
   if(typeof paintMiniStatus==="function")paintMiniStatus();
   for (let i = 1; i <= 4; i++) setOn("range" + i, music.arp.range === i);
   for(const n of [4,8,16,32])setOn("arpDiv"+n,(music.arp.division||16)===n);
+  setOn("arpDot",music.arp.timing==="dotted");
+  setOn("arpTrip",music.arp.timing==="triplet");
   setOn("autoLoop", music.automation.loop);
   setOn("autoOverdub", music.automation.overdub);
   setOn("chorus0",params.chorusOn>=.5);
