@@ -31,7 +31,7 @@ function paintFaceplateHeadings(){
   ctx.globalCompositeOperation="destination-out";
   // One readable Orbitron Black size for every physical nameplate.
   // Never autosize by caption length: consistency is a hardware requirement.
-  ctx.font='900 14px Orbitron, Arial, sans-serif';
+  ctx.font='800 13px Orbitron, Arial, sans-serif';
   ctx.textBaseline="middle";
   ctx.textAlign="center";
   ctx.fillStyle="#000";
@@ -42,9 +42,28 @@ function paintFaceplateHeadings(){
   title.style.setProperty("background-repeat","no-repeat","important");
  }
 }
-const renderHeadings=async()=>{
- try{await document.fonts.load('900 14px "Orbitron"');}catch{}
- paintFaceplateHeadings();
+// The layout engine applies the approved panel widths on window load.
+// Painting on DOMContentLoaded captured narrower *old* section widths and
+// then stretched their text bitmap to the new widths — most visibly AUTO.
+// Render only after layout settles, and repaint at actual dimensions on resize.
+let headingPaintQueued=false;
+function scheduleHeadingPaint(){
+ if(headingPaintQueued)return;
+ headingPaintQueued=true;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  headingPaintQueued=false;
+  paintFaceplateHeadings();
+ }));
+}
+const startHeadings=async()=>{
+ try{await document.fonts.load('800 13px "Orbitron"');}catch{}
+ scheduleHeadingPaint();
+ if(typeof ResizeObserver!=="undefined"){
+  const observer=new ResizeObserver(()=>scheduleHeadingPaint());
+  for(const heading of document.querySelectorAll("#panel .section > h2"))
+   observer.observe(heading);
+ }
+ window.addEventListener("resize",scheduleHeadingPaint,{passive:true});
 };
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",renderHeadings,{once:true});
-else renderHeadings();
+if(document.readyState==="complete")startHeadings();
+else window.addEventListener("load",startHeadings,{once:true});
