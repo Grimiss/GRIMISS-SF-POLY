@@ -78,10 +78,22 @@
 #instrument #brand .preset-header-nav{
  box-sizing:border-box!important;
  padding:0!important;
- font:600 30px/32px Arial,sans-serif!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ line-height:1!important;
  text-align:center!important;
  letter-spacing:0!important;
  border-radius:3px!important;
+}
+#instrument #brand .preset-header-nav .sf-preset-triangle{
+ display:block!important;
+ width:23px!important;
+ height:23px!important;
+ fill:currentColor!important;
+ overflow:visible!important;
+ flex:none!important;
+ pointer-events:none!important;
 }
 #instrument #brand .preset-header-save{
  box-sizing:border-box!important;
@@ -114,16 +126,23 @@
 
 /* Uniform screen-printed nameplates throughout every top and bottom bay.
    In particular AUTOMATION and ARPEGGIATOR must share EXACT typography. */
-#instrument #panel>.section>h2{
- font-family:"Orbitron",Arial,sans-serif!important;
- font-size:13px!important;
- font-weight:800!important;
+#instrument #panel > .section > h2{
+ font:800 13px/18px "Orbitron",Arial,sans-serif!important;
  font-stretch:normal!important;
  font-style:normal!important;
- line-height:18px!important;
- letter-spacing:.6px!important;
+ font-kerning:normal!important;
+ font-variation-settings:normal!important;
+ font-feature-settings:normal!important;
+ letter-spacing:.35px!important;
  text-transform:uppercase!important;
  text-align:center!important;
  white-space:nowrap!important;
  transform:none!important;
+ scale:none!important;
+ width:auto!important;
+ left:-1px!important;
+ right:-1px!important;
+ box-sizing:border-box!important;
+ padding-left:4px!important;
+ padding-right:4px!important;
 }
