@@ -1,4 +1,4 @@
-import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-gui-final";
+import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-final-hold";
 export function patch(name, params = {}) {
   return {
     format: "grimiss-sf-poly",
