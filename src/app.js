@@ -14,7 +14,7 @@ import {
   readUsers,
   writeUsers,
 } from "./presets.js?v=20261201-final-hold";
-import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
+import { createAutomationEditor } from "./automation-editor.js?v=20261201-popup-dismiss";
 // The hardware faceplate is not selectable copy text. Preset/editor fields
 // remain normal editable inputs and textareas.
 const $ = (s) => document.querySelector(s),
@@ -465,6 +465,13 @@ for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
 }
 lfoDisplay.onclick=()=>{lfoPopup.hidden=false;popupClose.focus();};
 lfoPopup.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();popupClose.click();}});
+// A click on the rest of the instrument dismisses routing, but never changes
+// the modulation state. Capturing pointerdown also works on touch devices.
+document.addEventListener("pointerdown",event=>{
+ if(!lfoPopup.hidden&&!lfoPopup.contains(event.target)&&!lfoDisplay.contains(event.target)){
+  lfoPopup.hidden=true;
+ }
+},true);
 paintLfoDisplay();
 const arp = section("ARPEGGIATOR", 52, 350, 397, 231, "white");
 arp.classList.add("arp-vintage","arp-redesign","arp-monitor-revision");
