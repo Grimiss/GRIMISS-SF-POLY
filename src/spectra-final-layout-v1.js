@@ -10,9 +10,13 @@ const selector="#instrument > .rail,#instrument .sf-wood-cheek,#instrument #bran
 // Preserve precisely the Development Edition's original element numbering,
 // including appended logo mark and the three appended LFO waveform keys.
 const extra=[...document.querySelectorAll(".lfo-extra-wave")];
-const elements=[...document.querySelectorAll(selector)].filter(el=>!extra.includes(el));
+const newArp=[...document.querySelectorAll("#arpDot,#arpTrip")];
+// Newly added buttons must not change any approved v8 JSON index.
+// Brand mark remains e181; LFO new keys remain e182–e184.
+const elements=[...document.querySelectorAll(selector)]
+ .filter(el=>!extra.includes(el)&&!newArp.includes(el));
 for(const el of document.querySelectorAll("#instrument #brand .brand-mark"))elements.push(el);
-elements.push(...extra);
+elements.push(...extra,...newArp);
 const positions=coordinates.map(([id,x,y,w,h])=>({el:elements[Number(id.slice(1))],x,y,w,h,id}))
   .filter(p=>p.el && [p.x,p.y,p.w,p.h].every(Number.isFinite));
 function apply(){
