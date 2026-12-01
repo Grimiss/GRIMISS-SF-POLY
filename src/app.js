@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-grit-v2";
-import { AudioClient } from "./audio/client.js?v=20261201-grit-v2";
+} from "./parameters.js?v=20261201-lfo6-v8";
+import { AudioClient } from "./audio/client.js?v=20261201-lfo6-v8";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-grit-v2";
+} from "./presets.js?v=20261201-lfo6-v8";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
