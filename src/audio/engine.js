@@ -223,7 +223,7 @@ export class SynthEngine {
         this.noteOff(id);
         this.held.set(id, e.note);
         if (this.music.arp.on) {
-          if (this.music.arp.hold && this.held.size === 1) this.latched.clear();
+          // Keyboard HOLD owns note latching; ARP reads the held note map.
           this.latched.set(id, e.note);
         } else this.noteOn(id, e.note, e.velocity);
         break;
@@ -231,7 +231,7 @@ export class SynthEngine {
       case "off": {
         const id = "input:" + e.id;
         this.held.delete(id);
-        if (!this.music.arp.hold) this.latched.delete(id);
+        this.latched.delete(id);
         this.noteOff(id);
         break;
       }
@@ -258,8 +258,9 @@ export class SynthEngine {
       case "arp": {
         const before = this.music.arp.on;
         Object.assign(this.music.arp, e.value);
+        this.music.arp.hold=false; // legacy patches cannot re-enable hidden ARP HOLD
         if (e.value.rate !== undefined) this.param("arpRate", e.value.rate);
-        if (!this.music.arp.hold) this.latched = new Map(this.held);
+        this.latched = new Map(this.held);
         if(e.value.clock!==undefined && e.value.clock!=="midi")this.arpSyncUntil=0;
         if (before !== this.music.arp.on || e.value.clock !== undefined) {
           if (this.music.arp.on) this.latched = new Map(this.held);
@@ -358,6 +359,7 @@ export class SynthEngine {
             this.music[k],
             JSON.parse(JSON.stringify(e.patch[k] || {})),
           );
+        this.music.arp.hold=false;
         this.param("arpRate", this.music.arp.rate, false);
         this.music.seq.steps.forEach((v, i) =>
           this.param("seqStep" + i, v, false),
@@ -391,7 +393,7 @@ export class SynthEngine {
     if(a.on && syncReady && this.frame>=this.nextArp){
       if(this.arpOwner)this.noteOff(this.arpOwner);
       this.arpOwner=null;
-      const notes=[...new Set((a.hold?this.latched:this.held).values())];
+      const notes=[...new Set(this.held.values())];
       if(a.mode!=="played")notes.sort((x,y)=>x-y);
       const expanded=[];
       for(let oct=0;oct<a.range;oct++)for(const n of notes)expanded.push(n+oct*12);
