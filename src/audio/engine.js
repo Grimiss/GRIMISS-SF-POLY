@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261130-tone-v2";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261130-tone-v2";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-juno-v1";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-juno-v1";
 class Voice {
   constructor(sr, i) {
     this.index = i;
