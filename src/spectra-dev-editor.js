@@ -18,6 +18,10 @@ window.addEventListener("load",() => {
  #sf-dev-toolbar button:disabled{opacity:.45}
  #sf-dev-toolbar select{flex:1}
  #sf-dev-toolbar .sf-dev-tools button{flex:1 1 77px}
+ #sf-dev-picker{display:block;width:100%;margin:5px 0 7px;max-width:100%}
+ body.sf-dev-mode #instrument #brand .grimiss-brand-art,
+ body.sf-dev-mode #instrument #brand .stripes,
+ body.sf-dev-mode #instrument #brand .brand-mark{pointer-events:auto!important}
  #sf-dev-toolbar .sf-dev-tools button.active{background:#1c719e;border-color:#70caf6}
  #sf-dev-status{color:#bdc9cd;min-height:31px;overflow-wrap:anywhere}
  #sf-dev-selected{font:700 11px/1.2 monospace;color:#b6dfef;word-break:break-word}
@@ -38,9 +42,9 @@ window.addEventListener("load",() => {
  toolbar.id="sf-dev-toolbar";
  toolbar.innerHTML=`
  <strong>SPECTRA-12 · DEVELOPMENT</strong>
- <small>Click an element and drag it. Drag the cyan corner to resize it. Text is not scaled.</small>
+ <small>Click or select an element, drag to move, use the cyan corner to resize. Text stays its original size.</small>
  <div class="sf-dev-tools">
-  <select id="sf-dev-mode" aria-label="Select type"><option value="controls">Controls / screens</option><option value="sections">Panels / outlines</option><option value="rails">Blue dividing rails</option><option value="header">Header / logo</option><option value="all">Everything</option></select>
+  <select id="sf-dev-mode" aria-label="Select type"><option value="all">Everything</option><option value="controls">Controls / screens</option><option value="sections">Panels / outlines</option><option value="rails">Blue dividing rails</option><option value="header">Header / logo</option></select><select id="sf-dev-picker" aria-label="Choose specific element" title="Select any element, including overlapping controls"><option value="">Select an element…</option></select>
   <button id="sf-dev-undo">Undo</button>
   <button id="sf-dev-export">Export JSON</button>
   <button id="sf-dev-import">Import JSON</button>
@@ -79,8 +83,27 @@ window.addEventListener("load",() => {
  const elements=[...document.querySelectorAll(selector)];
  const lookup=new Map();
  elements.forEach((element,i)=>{const id="e"+String(i).padStart(3,"0");element.dataset.devId=id;lookup.set(id,element)});
+ // Append header motifs after the legacy selector sequence: old JSON eIDs stay stable.
+ for(const el of document.querySelectorAll("#instrument #brand .brand-mark")){
+  const id="e"+String(lookup.size).padStart(3,"0");el.dataset.devId=id;lookup.set(id,el);elements.push(el);
+ }
  let selected=null,gesture=null,history=[];
  let changed=new Map();
+ // User's first layout export, built into this edition as the editable baseline.
+ // e061 was 2px wide in the export; preserve its x/y but restore a usable 44px fader.
+ const originalEdits=[
+  ["e014",7,63,38,155],["e019",55,80,235,145],
+  ["e015",302,63,38,155],["e033",314,46,30,166],
+  ["e032",263,46,30,166],["e027",130.23700233388453,40.18495345643217,99,16],
+  ["e056",18,44,46,135.8439115806334],["e057",23,199,36,26],
+  ["e060",69,46,44,166],["e061",31,46,44,166],
+  ["e070",74,138,45,26],["e068",74,92,45,26],
+  ["e069",16,138,45,26],["e067",15,92,45,26],
+  ["e066",72,46,45,26],["e065",15,46,45,26],
+  ["e064",69,0,45,26],["e063",15,0,45,26],
+  ["e062",132,46,44,166],["e000",43,11,1853,61],
+  ["e002",350,7,321,48],["e124",191,71.23697322738929,46,60]
+ ];
  function mode(){return $("sf-dev-mode").value}
  function validFor(el){
   if(!el)return false;
@@ -103,6 +126,16 @@ window.addEventListener("load",() => {
   const kind=el.dataset.param || el.id || el.className?.toString()?.split(" ").filter(Boolean).join(" ")||el.tagName;
   return (sec?sec.dataset.section+" / ":"")+String(kind);
  }
+ const picker=$("sf-dev-picker");
+ for(const [id,el] of lookup){
+  const option=document.createElement("option");option.value=id;
+  option.textContent=id+" · "+label(el);picker.append(option);
+ }
+ picker.onchange=()=>{
+  const el=lookup.get(picker.value);
+  if(!el)return;
+  selected=el;refresh();status("Selected "+label(el)+"; drag it or use arrow keys.");
+ };
  function refresh(){
   if(!selected || !document.contains(selected)){outline.style.display=resize.style.display="none";return}
   const r=selected.getBoundingClientRect();
@@ -110,6 +143,7 @@ window.addEventListener("load",() => {
   outline.style.width=r.width+"px";outline.style.height=r.height+"px";
   resize.style.display="block";resize.style.left=(r.right-9)+"px";resize.style.top=(r.bottom-9)+"px";
   $("sf-dev-selected").textContent=label(selected)+" · "+Math.round(selected.offsetLeft)+","+Math.round(selected.offsetTop)+" · "+Math.round(selected.offsetWidth)+"×"+Math.round(selected.offsetHeight);
+  picker.value=selected.dataset.devId||"";
  }
  function snapshot(el){
   const c=getComputedStyle(el);
@@ -123,6 +157,14 @@ window.addEventListener("load",() => {
    if(Number.isFinite(v))el.style.setProperty(k,Math.max(k==="width"||k==="height"?2:-1000,Math.min(4000,v))+"px","important");
   }
   changed.set(el.dataset.devId,{x:d.x,y:d.y,w:d.w,h:d.h,position:d.position});
+ }
+ // The editor always starts with the submitted JSON, not the old layout.
+ for(const [id,x,y,w,h] of originalEdits){
+  const el=lookup.get(id);if(!el)continue;
+  const old=snapshot(el);
+  // Brand width is responsive and must not overflow narrower screens.
+  const safeW=id==="e000"?Math.min(w,Math.max(300,instrument.offsetWidth-x-40)):w;
+  apply(el,{x,y,w:safeW,h,position:old.position});
  }
  function start(el,kind,e){
   if(!el)return;
@@ -201,5 +243,5 @@ window.addEventListener("load",() => {
  $("sf-dev-reset").onclick=()=>{
   if(confirm("Reset all unsaved layout changes and reload the Development Edition?"))location.reload();
  };
- status("Ready · "+elements.length+" movable elements. Export JSON when finished.");
+ status("Loaded your 22 layout changes · "+elements.length+" elements selectable. You can now select overlapping controls from the dropdown.");
 },{once:true});
