@@ -33,6 +33,19 @@ window.addEventListener("load",() => {
    width:20px;height:20px;box-sizing:border-box;background:#10a9e3;
    border:2px solid #e6fbff;border-radius:4px;cursor:nwse-resize;touch-action:none}
  #sf-dev-toolbar small{display:block;color:#a8b7be}
+ #sf-dev-grid{position:absolute;left:0;top:0;width:100%;height:100%;
+  pointer-events:none;z-index:20000;display:none;
+  background-image:linear-gradient(to right,#42aee866 1px,transparent 1px),
+                   linear-gradient(to bottom,#42aee866 1px,transparent 1px);
+  background-size:10px 10px}
+ body.sf-dev-mode #instrument>.rail{pointer-events:auto!important;cursor:grab!important;z-index:40!important}
+ body.sf-dev-mode #instrument #brand .grimiss-brand-art{pointer-events:auto!important;cursor:grab!important}
+ body.sf-dev-mode [data-sf-multi="1"]{outline:2px solid #f5bf51!important;outline-offset:1px!important}
+ #sf-dev-toolbar .sf-dev-align{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+ #sf-dev-toolbar .sf-dev-align button{font-size:11px;padding:5px 2px}
+ #sf-dev-toolbar .sf-dev-options{display:flex;gap:8px;align-items:center;margin:7px 0;flex-wrap:wrap}
+ #sf-dev-toolbar .sf-dev-options label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+ #sf-dev-toolbar input[type="checkbox"]{accent-color:#55bdef}
  #sf-dev-export-panel{position:fixed;inset:0;z-index:2147483645;
    background:#000a;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
  #sf-dev-export-box{width:min(720px,95vw);max-height:85dvh;overflow:auto;background:#18262d;
@@ -63,11 +76,24 @@ window.addEventListener("load",() => {
   <button id="sf-dev-import">Import JSON</button>
   <button id="sf-dev-reset">Reset</button>
  </div>
+ <div class="sf-dev-options">
+  <label><input id="sf-dev-grid-on" type="checkbox" checked />Grid</label>
+  <label><input id="sf-dev-snap" type="checkbox" />Snap 10px</label>
+  <label><input id="sf-dev-multi" type="checkbox" />Multi-select</label>
+ </div>
+ <small>Multi-select: Shift-click several controls (or enable Multi-select), then align them.</small>
+ <div class="sf-dev-align">
+  <button id="sf-dev-left">Align left</button><button id="sf-dev-hcenter">Centre ↔</button><button id="sf-dev-right">Align right</button>
+  <button id="sf-dev-top">Align top</button><button id="sf-dev-vcenter">Centre ↕</button><button id="sf-dev-bottom">Align bottom</button>
+ </div>
+ <button id="sf-dev-clear-selection" type="button">Clear selection</button>
  <div id="sf-dev-selected">Nothing selected</div>
  <div id="sf-dev-status">Your layout is local until you export a JSON file.</div>
  <input id="sf-dev-file" type="file" accept=".json,application/json" hidden />
  `;
  document.body.append(toolbar);
+ const grid=document.createElement("div");grid.id="sf-dev-grid";instrument.append(grid);
+ grid.style.display="block";
  const exportPanel=document.createElement("div");exportPanel.id="sf-dev-export-panel";
  exportPanel.innerHTML=`<div id="sf-dev-export-box" role="dialog" aria-modal="true" aria-label="Export layout JSON">
   <h3>SPECTRA-12 · Layout JSON</h3>
@@ -110,6 +136,42 @@ window.addEventListener("load",() => {
   const id="e"+String(lookup.size).padStart(3,"0");el.dataset.devId=id;lookup.set(id,el);elements.push(el);
  }
  let selected=null,gesture=null,history=[];
+ const selectedSet=new Set();
+ const updateGroup=()=>{
+  for(const el of lookup.values())el.removeAttribute("data-sf-multi");
+  for(const el of selectedSet)el.setAttribute("data-sf-multi","1");
+  status(selectedSet.size+" element"+(selectedSet.size===1?"":"s")+" selected.");
+ };
+ const snapValue=v=>$("sf-dev-snap").checked?Math.round(v/10)*10:v;
+ $("sf-dev-grid-on").onchange=()=>{grid.style.display=$("sf-dev-grid-on").checked?"block":"none"};
+ $("sf-dev-clear-selection").onclick=()=>{selectedSet.clear();selected=null;updateGroup();refresh()};
+ for(const [button,alignment] of [
+  ["sf-dev-left","left"],["sf-dev-hcenter","hcenter"],["sf-dev-right","right"],
+  ["sf-dev-top","top"],["sf-dev-vcenter","vcenter"],["sf-dev-bottom","bottom"]
+ ]){
+  $(button).onclick=()=>{
+   if(selectedSet.size<2){status("Select at least two elements to align.");return}
+   const chosen=[...selectedSet],bounds=chosen.map(el=>el.getBoundingClientRect());
+   const minX=Math.min(...bounds.map(r=>r.left)),maxX=Math.max(...bounds.map(r=>r.right));
+   const minY=Math.min(...bounds.map(r=>r.top)),maxY=Math.max(...bounds.map(r=>r.bottom));
+   const midX=(minX+maxX)/2,midY=(minY+maxY)/2;
+   const originals=chosen.map(el=>({el,data:changed.has(el.dataset.devId)?{...changed.get(el.dataset.devId)}:null}));
+   history.push({group:originals});
+   for(let i=0;i<chosen.length;i++){
+    const el=chosen[i],box=bounds[i],d=snapshot(el);
+    const zoom=box.width/Math.max(1,d.w);
+    if(alignment==="left")d.x+=(minX-box.left)/zoom;
+    if(alignment==="right")d.x+=(maxX-box.right)/zoom;
+    if(alignment==="hcenter")d.x+=(midX-(box.left+box.right)/2)/zoom;
+    if(alignment==="top")d.y+=(minY-box.top)/zoom;
+    if(alignment==="bottom")d.y+=(maxY-box.bottom)/zoom;
+    if(alignment==="vcenter")d.y+=(midY-(box.top+box.bottom)/2)/zoom;
+    d.x=snapValue(d.x);d.y=snapValue(d.y);
+    apply(el,d);
+   }
+   refresh();status("Aligned "+chosen.length+" elements: "+alignment);
+  };
+ }
  let changed=new Map();
  const storageKey="spectra12-dev-v3-layout";
  // Read any previous v3 edits before applying its default screenshot layout.
@@ -164,7 +226,11 @@ window.addEventListener("load",() => {
  picker.onchange=()=>{
   const el=lookup.get(picker.value);
   if(!el)return;
-  selected=el;refresh();status("Selected "+label(el)+"; drag it or use arrow keys.");
+  selected=el;
+  if(!$("sf-dev-multi").checked)selectedSet.clear();
+  selectedSet.add(el);updateGroup();refresh();
+  status("Selected "+label(el)+"; drag or align.");
+
  };
  function refresh(){
   if(!selected || !document.contains(selected)){outline.style.display=resize.style.display="none";return}
@@ -231,7 +297,11 @@ window.addEventListener("load",() => {
 
  function start(el,kind,e){
   if(!el)return;
-  selected=el;refresh();
+  selected=el;
+  if(!(e.shiftKey||$("sf-dev-multi").checked))selectedSet.clear();
+  if(e.shiftKey && selectedSet.has(el))selectedSet.delete(el);else selectedSet.add(el);
+  updateGroup();refresh();
+  if(e.shiftKey && !selectedSet.has(el)){e.preventDefault();e.stopPropagation();return}
   const origin=snapshot(el);
   const old=changed.has(el.dataset.devId)?{...changed.get(el.dataset.devId)}:null;
   history.push({id:el.dataset.devId,before:old});
@@ -245,7 +315,7 @@ window.addEventListener("load",() => {
  instrument.addEventListener("pointerdown",e=>{
   if(e.button!==0 && e.pointerType==="mouse")return;
   const el=pick(e.target);
-  if(!el){selected=null;refresh();return}
+  if(!el){if(!$("sf-dev-multi").checked){selectedSet.clear();updateGroup()}selected=null;refresh();return}
   start(el,"move",e);
  },true);
  resize.addEventListener("pointerdown",e=>{if(selected)start(selected,"size",e)},true);
@@ -256,6 +326,7 @@ window.addEventListener("load",() => {
   const result={...g.origin};
   if(g.kind==="size"){result.w=Math.max(16,g.origin.w+dx);result.h=Math.max(12,g.origin.h+dy)}
   else{result.x=g.origin.x+dx;result.y=g.origin.y+dy}
+  result.x=snapValue(result.x);result.y=snapValue(result.y);
   apply(g.el,result);refresh();
  },true);
  for(const type of ["pointerup","pointercancel"])document.addEventListener(type,()=>{gesture=null},true);
@@ -271,6 +342,12 @@ window.addEventListener("load",() => {
  $("sf-dev-mode").onchange=()=>{selected=null;refresh();status("Selection mode: "+$("sf-dev-mode").selectedOptions[0].textContent)};
  $("sf-dev-undo").onclick=()=>{
   const entry=history.pop();if(!entry)return;
+  if(entry.group){
+   for(const {el,data} of entry.group){
+    if(data)apply(el,data);else{["left","top","width","height","position"].forEach(p=>el.style.removeProperty(p));changed.delete(el.dataset.devId)}
+   }
+   refresh();status("Undid group alignment");return;
+  }
   const el=lookup.get(entry.id);if(!el)return;
   if(entry.before){apply(el,entry.before)}
   else{["left","top","width","height","position"].forEach(p=>el.style.removeProperty(p));changed.delete(entry.id)}
@@ -283,7 +360,7 @@ window.addEventListener("load",() => {
   const d=snapshot(selected),step=e.shiftKey?10:1;
   d.x+=(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0);
   d.y+=(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);
-  apply(selected,d);refresh();
+  d.x=snapValue(d.x);d.y=snapValue(d.y);apply(selected,d);refresh();
  },true);
  function layoutJson(){
   const data={schema:"spectra12-layout-v1",model:"SPECTRA-12",
