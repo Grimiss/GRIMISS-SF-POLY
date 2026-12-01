@@ -564,12 +564,12 @@ export class Effects {
     // and smoothed wet state prevent clicks when changing chorus buttons.
     const chorusHz=mode===2?.84:mode===3?1.12:.52;
     this.phase=(this.phase+TAU*chorusHz/this.sr)%TAU;
-    const depth=mode===2?.0033:mode===3?.0028:.0020;
+    const chorusDepth=mode===2?.0033:mode===3?.0028:.0020;
     for(let c=0;c<2;c++){
       const x=c?r:l,opposite=c?Math.PI:0;
       this.chorus[c][this.cpos]=x;
       const sweep=Math.sin(this.phase+opposite) + .11*Math.sin(this.phase*2+opposite*.6);
-      const delaySec=.0084+depth*sweep;
+      const delaySec=.0084+chorusDepth*sweep;
       this.chorusDelaySmooth[c]+=(delaySec-this.chorusDelaySmooth[c])*.003;
       const delayed=this.read(this.chorus[c],this.cpos,this.chorusDelaySmooth[c]*this.sr);
       // Mild BBD-bandwidth loss and air recovery, without audible noise.
