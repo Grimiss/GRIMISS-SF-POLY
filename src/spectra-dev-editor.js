@@ -46,6 +46,12 @@ window.addEventListener("load",() => {
  #sf-dev-toolbar .sf-dev-options{display:flex;gap:8px;align-items:center;margin:7px 0;flex-wrap:wrap}
  #sf-dev-toolbar .sf-dev-options label{display:flex;align-items:center;gap:3px;white-space:nowrap}
  #sf-dev-toolbar input[type="checkbox"]{accent-color:#55bdef}
+ body.sf-dev-mode #instrument #brand #patches img.grimiss-brand-art{
+ pointer-events:auto!important;cursor:grab!important;touch-action:none!important;
+ user-select:none!important;-webkit-user-drag:none!important}
+ #sf-dev-key-target{position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0}
+ #sf-dev-toolbar .sf-dev-dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:6px 0}
+ #sf-dev-toolbar .sf-dev-dist button{font-size:11px;padding:6px 2px}
  #sf-dev-export-panel{position:fixed;inset:0;z-index:2147483645;
    background:#000a;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
  #sf-dev-export-box{width:min(720px,95vw);max-height:85dvh;overflow:auto;background:#18262d;
@@ -75,6 +81,7 @@ window.addEventListener("load",() => {
   <button id="sf-dev-export">Export JSON</button>
   <button id="sf-dev-import">Import JSON</button>
   <button id="sf-dev-reset">Reset</button>
+  <button id="sf-dev-logo" type="button" title="Select GRIMISS AMBIENT logo">Select logo</button>
  </div>
  <div class="sf-dev-options">
   <label><input id="sf-dev-grid-on" type="checkbox" />Grid</label>
@@ -86,12 +93,20 @@ window.addEventListener("load",() => {
   <button id="sf-dev-left">Align left</button><button id="sf-dev-hcenter">Centre ↔</button><button id="sf-dev-right">Align right</button>
   <button id="sf-dev-top">Align top</button><button id="sf-dev-vcenter">Centre ↕</button><button id="sf-dev-bottom">Align bottom</button>
  </div>
+ <div class="sf-dev-dist">
+  <button id="sf-dev-dist-h" type="button">Distribute ↔</button>
+  <button id="sf-dev-dist-v" type="button">Distribute ↕</button>
+ </div>
+ <small>Select at least three items to distribute equal gaps. Arrow keys move 1px; Shift + arrows move 10px.</small>
  <button id="sf-dev-clear-selection" type="button">Clear selection</button>
  <div id="sf-dev-selected">Nothing selected</div>
  <div id="sf-dev-status">Your layout is local until you export a JSON file.</div>
  <input id="sf-dev-file" type="file" accept=".json,application/json" hidden />
  `;
  document.body.append(toolbar);
+ const keyTarget=document.createElement("div");keyTarget.id="sf-dev-key-target";keyTarget.tabIndex=-1;
+ keyTarget.setAttribute("aria-label","Layout editor keyboard movement");document.body.append(keyTarget);
+ const focusKeys=()=>{try{keyTarget.focus({preventScroll:true})}catch(_){keyTarget.focus()}};
  const grid=document.createElement("div");grid.id="sf-dev-grid";instrument.append(grid);
  grid.style.display="none";
  const exportPanel=document.createElement("div");exportPanel.id="sf-dev-export-panel";
@@ -172,9 +187,47 @@ window.addEventListener("load",() => {
    refresh();status("Aligned "+chosen.length+" elements: "+alignment);
   };
  }
+ // Distribute equal edge-to-edge gaps. Preserve the first and last item;
+ // convert on-screen distances to the item's own logical CSS coordinates.
+ for(const [button,axis] of [["sf-dev-dist-h","x"],["sf-dev-dist-v","y"]]){
+  $(button).onclick=()=>{
+   if(selectedSet.size<3){status("Select at least three items to distribute.");return}
+   const chosen=[...selectedSet].map(el=>({el,rect:el.getBoundingClientRect()}))
+    .sort((a,b)=>axis==="x"?a.rect.left-b.rect.left:a.rect.top-b.rect.top);
+   const getStart=c=>axis==="x"?c.rect.left:c.rect.top;
+   const getSize=c=>axis==="x"?c.rect.width:c.rect.height;
+   const first=getStart(chosen[0]);
+   const lastEnd=getStart(chosen.at(-1))+getSize(chosen.at(-1));
+   const gap=(lastEnd-first-chosen.reduce((sum,c)=>sum+getSize(c),0))/(chosen.length-1);
+   if(!Number.isFinite(gap)){status("Unable to calculate distribution.");return}
+   history.push({group:chosen.map(({el})=>({el,data:changed.has(el.dataset.devId)?{...changed.get(el.dataset.devId)}:null}))});
+   if(history.length>100)history.shift();
+   let next=first;
+   for(let i=0;i<chosen.length;i++){
+    const {el,rect}=chosen[i];
+    if(i>0&&i<chosen.length-1){
+     const d=snapshot(el);
+     const scale=(axis==="x"?rect.width/Math.max(1,d.w):rect.height/Math.max(1,d.h))||1;
+     const delta=(next-getStart(chosen[i]))/scale;
+     if(axis==="x")d.x+=delta;else d.y+=delta;
+     // Exact spacing takes priority over grid snap.
+     apply(el,d);
+    }
+    next+=getSize(chosen[i])+gap;
+   }
+   refresh();status("Distributed "+chosen.length+" items "+(axis==="x"?"horizontally":"vertically")+".");
+  };
+ }
+ $("sf-dev-logo").onclick=()=>{
+  const el=document.querySelector("#instrument #brand #patches img.grimiss-brand-art");
+  if(!el){status("Logo not found.");return}
+  selected=el;selectedSet.clear();selectedSet.add(el);updateGroup();refresh();
+  status("GRIMISS AMBIENT logo selected; drag it or use arrow keys.");
+  focusKeys();
+ };
  let changed=new Map();
- const storageKey="spectra12-dev-v5-layout";
- // Read only v5 edits; never carry forward broken v4 panel geometry.
+ const storageKey="spectra12-dev-v6-layout";
+ // Use isolated v6 edits; preserve balanced v5 base and avoid broken older panel layouts.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
  const store=()=>{
@@ -229,7 +282,8 @@ window.addEventListener("load",() => {
   selected=el;
   if(!$("sf-dev-multi").checked)selectedSet.clear();
   selectedSet.add(el);updateGroup();refresh();
-  status("Selected "+label(el)+"; drag or align.");
+  status("Selected "+label(el)+"; arrows nudge 1px, Shift+arrows 10px.");
+  focusKeys();
 
  };
  function refresh(){
@@ -283,6 +337,7 @@ window.addEventListener("load",() => {
   if(e.shiftKey && selectedSet.has(el))selectedSet.delete(el);else selectedSet.add(el);
   updateGroup();refresh();
   if(e.shiftKey && !selectedSet.has(el)){e.preventDefault();e.stopPropagation();return}
+  focusKeys();
   const origin=snapshot(el);
   const old=changed.has(el.dataset.devId)?{...changed.get(el.dataset.devId)}:null;
   history.push({id:el.dataset.devId,before:old});
@@ -336,12 +391,20 @@ window.addEventListener("load",() => {
  };
  document.addEventListener("keydown",e=>{
   if(!selected || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
-  if(e.target.closest("#sf-dev-toolbar"))return;
-  e.preventDefault();
-  const d=snapshot(selected),step=e.shiftKey?10:1;
-  d.x+=(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0);
-  d.y+=(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);
-  d.x=snapValue(d.x);d.y=snapValue(d.y);apply(selected,d);refresh();
+  if(e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
+  e.preventDefault();e.stopPropagation();
+  const step=e.shiftKey?10:1;
+  const dx=e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0;
+  const dy=e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0;
+  const targets=selectedSet.size>1?[...selectedSet]:[selected];
+  history.push({group:targets.map(el=>({el,data:changed.has(el.dataset.devId)?{...changed.get(el.dataset.devId)}:null}))});
+  if(history.length>100)history.shift();
+  for(const el of targets){
+   const d=snapshot(el);d.x+=dx;d.y+=dy;
+   // Keyboard nudges remain exact, even with 10px snap enabled.
+   apply(el,d);
+  }
+  refresh();status("Moved "+targets.length+" item(s) "+step+"px with arrow keys.");
  },true);
  function layoutJson(){
   const data={schema:"spectra12-layout-v1",model:"SPECTRA-12",
@@ -376,7 +439,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v5.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v6.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
