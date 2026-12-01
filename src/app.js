@@ -273,7 +273,7 @@ const boostButton=button(hpfSection,"bassBoost","BOOST",23,195,36,26,()=>{
 });
 boostButton.title="100 Hz low-frequency shelving boost";
 boostButton.setAttribute("aria-label","Bass boost");
-upperFaders(vcfSection,[["cutoff","CUTOFF"],["resonance","RES"],["envAmount","ENV"]],[36,91,146],46,166,44);
+upperFaders(vcfSection,[["resonance","RES"],["cutoff","CUTOFF"],["envAmount","ENV"]],[36,91,146],46,166,44);
 for(const [name,base,xs] of [
  ["ENV 1 (FILTER)",[["filterA","A"],["filterD","D"],["filterS","S"],["filterR","R"]],[25,74,123,172]],
  ["ENV 2 (AMP)",[["ampA","A"],["ampD","D"],["ampS","S"],["ampR","R"]],[25,74,123,172]]
@@ -469,7 +469,8 @@ paintLfoDisplay();
 const arp = section("ARPEGGIATOR", 52, 350, 397, 231, "white");
 arp.classList.add("arp-vintage","arp-redesign","arp-monitor-revision");
 function setArp(value){
- Object.assign(music.arp,value);
+ // The keyboard HOLD/ADD/REPLACE system is the single source of latched notes.
+ Object.assign(music.arp,{...value,hold:false});
  send({type:"arp",value});
  refreshSwitches();
  markPatchDirty();
@@ -483,7 +484,11 @@ const arpText=(text,x,y,w)=>{
 };
 // Preserve prominent power buttons at upper left.
 button(arp,"arpOn","ON",10,43,44,27,()=>setArp({on:!music.arp.on}),"arp-on");
-button(arp,"arpHold","HOLD",10,75,44,27,()=>setArp({hold:!music.arp.hold}),"arp-hold");
+// Historical layout slot is retained to preserve the user-approved 118
+// control IDs. It is not interactive or visible: keyboard HOLD is global.
+const legacyArpHold=button(arp,"arpHold","HOLD",10,75,44,27,()=>{},"arp-hold");
+legacyArpHold.hidden=true;legacyArpHold.disabled=true;
+legacyArpHold.setAttribute("aria-hidden","true");
 button(arp,"arpSync","SYNC",59,43,46,27,()=>setArp({clock:music.arp.clock==="midi"?"internal":"midi"}),"arp-clock");
 // Single CRT-style status monitor: real BPM + actual sync state + voice movement.
 const monitor=el("div","arp-monitor",arp);
@@ -497,7 +502,7 @@ const monitorMode=el("span","arp-monitor-mode",monitor);
 // The lit step advances only when the audio worklet actually sounds a note.
 const stepStrip=el("div","arp-step-strip",monitor);
 stepStrip.setAttribute("aria-hidden","true");
-const steps=Array.from({length:12},(_,i)=>{
+const steps=Array.from({length:16},(_,i)=>{
  const slot=el("div","arp-step-slot",stepStrip);
  const bar=el("span","arp-step-bar",slot);
  bar.style.bottom="2px";
@@ -505,7 +510,7 @@ const steps=Array.from({length:12},(_,i)=>{
 });
 let lastVisualTick=-1,lastVisualMode="",lastArpPlaying=false,monitorSyncReady=false,midiClockStopped=false;
 let stepCursor=-1;
-const stepLevels=Array(12).fill(null);
+const stepLevels=Array(16).fill(null);
 const modeNames={up:"UP",down:"DOWN",pendulum:"UP/DN",random:"RND",played:"PLAY",walk:"WALK"};
 const previewHeights={
  up:[0,.12,.25,.38,.50,.63,.75,.88,1,.75,.50,.25],
@@ -540,7 +545,8 @@ function updateArpMonitor(state){
  lastArpPlaying=playing;
  const preview=previewHeights[mode]||previewHeights.up;
  for(let i=0;i<steps.length;i++){
-  const level=stepLevels[i]===null?preview[i]:stepLevels[i];
+  // Preview cycles instead of inventing extra ARP audio ticks.
+  const level=stepLevels[i]===null?preview[i%preview.length]:stepLevels[i];
   steps[i].bar.style.bottom=(2+Math.round(level*14))+"px";
   steps[i].slot.classList.toggle("arp-step-played",stepLevels[i]!==null);
   steps[i].slot.classList.toggle("arp-step-current",playing&&i===stepCursor);
@@ -996,7 +1002,7 @@ function updateKeyOptions(){
  for(const [b,on] of [[holdButton,keyHold],[addButton,keyHoldMode==="add"],[replaceButton,keyHoldMode==="replace"],[velocityButton,velocitySensitive]]){
   b.classList.toggle("selected",on);b.setAttribute("aria-pressed",String(on));
  }
- velocityButton.textContent="VELOCITY";
+ velocityButton.textContent="VELOCITY SENS";
 }
 holdButton.onclick=()=>{
  const enabling=!keyHold;
@@ -1093,7 +1099,7 @@ function refreshSwitches() {
   // Faceplate legends are permanently engraved, regardless of switch state.
   // Active state is indicated only by the blue switch illumination.
   setOn("arpOn",music.arp.on);
-  setOn("arpHold",music.arp.hold);
+  // Keyboard HOLD alone controls retained notes for normal and ARP modes.
   setOn("arpSync",music.arp.clock==="midi");
   for(const [id,mode] of [["arpUp","up"],["arpPendulum","pendulum"],["arpDown","down"],["arpRandom","random"],["arpPlayed","played"],["arpWalk","walk"]])
    setOn(id,music.arp.mode===mode);
