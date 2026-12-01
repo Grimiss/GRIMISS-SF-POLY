@@ -33,7 +33,7 @@ sheet.textContent=`
 #sf-key-dev select{width:100%;margin-bottom:6px}
 #sf-key-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:6px 0}
 #sf-key-dev small{display:block;color:#a6c1ca}
-#instrument #brand .grimiss-brand-art,
+body #instrument #brand #patches .grimiss-brand-art,
 #instrument #brand .brand-mark,
 #instrument #brand #patches strong,
 #instrument #brand .subtitle,
