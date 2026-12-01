@@ -1399,6 +1399,9 @@ function loadPatch(p,sourceId) {
   patchDirty=false;
   if(select)select.value=activePresetId;
   current = validatePatch(p);
+  // Historic preset ARP-HOLD flags must not override the unified keyboard
+  // HOLD / ADD / REPLACE behaviour.
+  current.arp.hold=false;
   params = { ...current.params };
   music = {
     arp: structuredClone(current.arp),
