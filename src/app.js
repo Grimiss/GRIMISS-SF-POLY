@@ -624,6 +624,7 @@ const miniHead=el("div","sf-mini-head",mini);
 const miniTitle=el("span","",miniHead); miniTitle.textContent="TRACKS";
 const miniCount=el("span","",miniHead); miniCount.textContent="0 / 8";
 const miniTime=el("span","",miniHead); miniTime.textContent="0:00";
+let miniRecording=false,miniPlaying=false;
 const miniRows=[];
 for(let i=0;i<8;i++){
  const row=el("div","sf-mini-row",mini);
@@ -759,7 +760,7 @@ mini.onkeydown=e=>{
 };
 // Keep the miniature display up to date at the audio snapshot boundary, but
 // never poll if the audio engine isn't running.
-let miniRecording=false,miniPlaying=false,miniBusy=false;
+let miniBusy=false;
 setInterval(async()=>{
  if(!initialized||!audio.node||miniBusy||!miniRecording&&!miniPlaying)return;
  miniBusy=true;
