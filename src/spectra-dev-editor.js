@@ -7,7 +7,7 @@ window.addEventListener("load",() => {
  const styles=document.createElement("style");
  styles.textContent=`
  body.sf-dev-mode{cursor:crosshair}
- #sf-dev-toolbar{position:fixed;top:10px;right:10px;z-index:2147483640;
+ #sf-dev-toolbar{position:fixed;bottom:10px;right:10px;z-index:2147483640;
    width:270px;max-width:calc(100vw - 20px);padding:11px;box-sizing:border-box;
    background:#111b20;color:#e3e7e5;border:1px solid #56aee1;border-radius:8px;
    box-shadow:0 6px 20px #000b;font:12px/1.35 Arial,sans-serif}
@@ -123,7 +123,7 @@ window.addEventListener("load",() => {
  function label(el){
   if(el.dataset.section)return el.dataset.section+" panel";
   const sec=el.closest(".section");
-  const kind=el.dataset.param || el.id || el.className?.toString()?.split(" ").filter(Boolean).join(" ")||el.tagName;
+  const kind=el.dataset.param || el.getAttribute("aria-label") || el.id || (el.matches("button")?el.textContent?.trim().slice(0,24):"") || el.className?.toString()?.split(" ").filter(Boolean).join(" ")||el.tagName;
   return (sec?sec.dataset.section+" / ":"")+String(kind);
  }
  const picker=$("sf-dev-picker");
