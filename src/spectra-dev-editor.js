@@ -112,6 +112,9 @@ window.addEventListener("load",() => {
  let selected=null,gesture=null,history=[];
  let changed=new Map();
  const storageKey="spectra12-dev-v3-layout";
+ // Read any previous v3 edits before applying its default screenshot layout.
+ let savedAtLoad=null;
+ try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
  const store=()=>{
   try{localStorage.setItem(storageKey,JSON.stringify([...changed]))}catch(_){}
  };
@@ -220,8 +223,7 @@ window.addEventListener("load",() => {
  }
  // Last saved changes take precedence over the screenshot starting point.
  try{
-  const saved=JSON.parse(localStorage.getItem(storageKey)||"null");
-  if(Array.isArray(saved))for(const [id,d] of saved){
+  if(Array.isArray(savedAtLoad))for(const [id,d] of savedAtLoad){
    const el=lookup.get(id);
    if(el&&d&&["x","y","w","h"].every(k=>Number.isFinite(d[k])&&Math.abs(d[k])<5000))apply(el,d);
   }
