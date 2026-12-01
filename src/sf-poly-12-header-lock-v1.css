@@ -1,0 +1,60 @@
+/* SF Poly 12 — final header alignment, 1 Dec 2026.
+   The GRIMISS AMBIENT art/logo and every synth panel remain untouched.
+   Header geometry is intentionally independent of the locked 118-control layout. */
+#instrument #brand{position:absolute!important;}
+/* Equal-length cyan triplets, one either side of the nameplate. */
+#instrument #brand::before{
+ content:""!important;display:block!important;position:absolute!important;
+ left:200px!important;top:17px!important;width:335px!important;height:27px!important;
+ border:0!important;pointer-events:none!important;z-index:1!important;
+ background:
+ linear-gradient(180deg,#75c5ed,#258fd3 58%,#1b649d) 0 0/100% 5px no-repeat,
+ linear-gradient(180deg,#75c5ed,#258fd3 58%,#1b649d) 0 11px/100% 5px no-repeat,
+ linear-gradient(180deg,#75c5ed,#258fd3 58%,#1b649d) 0 22px/100% 5px no-repeat!important;
+ filter:drop-shadow(0 1px 1px #0e222f)!important;
+}
+#instrument #brand .stripes{
+ position:absolute!important;left:882px!important;right:auto!important;
+ top:17px!important;width:335px!important;height:27px!important;
+ min-width:0!important;margin:0!important;gap:6px!important;
+ display:grid!important;grid-template-rows:repeat(3,5px)!important;
+ pointer-events:none!important;z-index:1!important;
+}
+#instrument #brand .stripes i{height:5px!important;width:100%!important;border-radius:999px!important;}
+/* Strong remains in the existing preset-open button for original behaviour. */
+#instrument #brand #patches strong{
+ position:absolute!important;left:510px!important;top:0!important;
+ width:310px!important;height:47px!important;line-height:47px!important;
+ margin:0!important;white-space:nowrap!important;text-align:center!important;
+ font:italic 900 46px/47px "Arial Narrow",Arial,sans-serif!important;
+ letter-spacing:-.7px!important;transform:none!important;scale:none!important;
+ z-index:2!important;
+}
+#instrument #brand .subtitle{
+ position:absolute!important;left:550px!important;top:44px!important;
+ width:310px!important;height:16px!important;
+ display:block!important;margin:0!important;padding:0!important;
+ font:400 13px/16px "Oxanium","Arial Narrow",Arial,sans-serif!important;
+ letter-spacing:2.35px!important;text-align:center!important;
+ white-space:nowrap!important;color:#e4e6df!important;
+ text-shadow:0 1px 1px #172127aa!important;
+}
+/* The visible glass is 36px tall, with a five-pixel recessed bezel;
+   the adjacent keys match the 26px INNER SCREEN height. */
+#instrument #brand .preset-header-nav,
+#instrument #brand .preset-header-save{
+ position:absolute!important;top:17px!important;height:26px!important;
+ min-height:26px!important;max-height:26px!important;box-sizing:border-box!important;
+}
+#instrument #brand .preset-header-nav{width:26px!important;min-width:26px!important;}
+#instrument #brand .preset-header-nav:nth-of-type(1){left:1639px!important;}
+#instrument #brand .preset-header-nav:nth-of-type(2){left:1672px!important;}
+#instrument #brand .preset-header-save{
+ left:1710px!important;width:108px!important;
+ font:700 10px/24px Arial,sans-serif!important;
+ padding:0 4px!important;white-space:nowrap!important;
+}
+#instrument #brand .preset-header-nav .sf-preset-triangle{
+ width:18px!important;height:18px!important;
+}
+/* Don't alter the preset glass or its text. */
