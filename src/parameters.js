@@ -38,7 +38,7 @@ export const specs = {
   mixNoise: [0, 0.5, 0],
   hpf: [10, 3000, 10, "log"],
   bassBoost: [0, 1, 0],
-  cutoff: [20, 18000, 3200, "log"],
+  cutoff: [85, 18000, 3200, "log"], // musical minimum: prevent the 4-pole lowpass from fading into near silence
   resonance: [0, 0.94, 0.15],
   filterModel: [0, 7, 0], // 0 native, 1 Roland, 2 SSM, 3 Curtis
   envAmount: [-6, 8, 2],
