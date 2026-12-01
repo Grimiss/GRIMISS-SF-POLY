@@ -244,7 +244,7 @@ function section(name, x, y, w, h, color = "blue", upper = false) {
 // All original parameter names and patch storage remain compatible.
 // Balanced manufacturing grid, 8 mm-style consistent panel gaps.
 // Main control-dense sections receive space reclaimed from HPF/FILTER/MASTER.
-const upperLayout=[["LFO",52,244],["DCO",304,348],["MIXER",660,211],["HPF",879,82],["FILTER",969,302],["ENV 1 (FILTER)",1279,215],["ENV 2 (AMP)",1502,215]];
+const upperLayout=[["LFO",52,280],["DCO",340,336],["MIXER",684,203],["HPF",895,82],["FILTER",985,286],["ENV 1 (FILTER)",1279,215],["ENV 2 (AMP)",1502,215]];
 const upperSections=new Map();
 for(const [name,x,w] of upperLayout)
  upperSections.set(name,section(name,x,96,w,231,"blue",true));
@@ -276,7 +276,7 @@ for(const [name,base,xs] of [
  ["ENV 1 (FILTER)",[["filterA","A"],["filterD","D"],["filterS","S"],["filterR","R"]],[25,74,123,172]],
  ["ENV 2 (AMP)",[["ampA","A"],["ampD","D"],["ampS","S"],["ampR","R"]],[25,74,123,172]]
 ])upperFaders(upperSections.get(name),base,[29,81,133,185],46,166,42);
-const masterSection=section("MASTER",1556,350,169,231,"white");
+const masterSection=section("MASTER",1596,350,128,231,"white");
 masterSection.classList.add("sf-master-lower");
 const masterVolume=rotary(masterSection,"volume","VOLUME",12,65,76);
 masterVolume.classList.add("master-volume");
@@ -287,7 +287,7 @@ masterTone.title="Tilt tone: left boosts bass and reduces treble; centre is flat
 // Each oscillator uses a discrete octave display and two hardware arrows
 // above a centred ±100-cent TUNE potentiometer. Saved parameter IDs remain
 // unchanged, including legacy semitone offset compatibility.
-for(const [osc,x] of [[1,11],[2,130]]){
+for(const [osc,x] of [[1,11],[2,126]]){
  const heading=el("span","sf-osc-label",dcoSection);
  heading.textContent="OSC "+osc;
  heading.dataset.osc=String(osc);
@@ -328,7 +328,7 @@ for(const [osc,x] of [[1,11],[2,130]]){
  tune.classList.add("sf-osc-knob","sf-fine-knob");
 }
 // SUB OCT and pulse width use the common mechanical travel and scale.
-upperFaders(dcoSection,[["subOct","SUB OCT"],["pw","PW"]],[261,308],46,166,30);
+upperFaders(dcoSection,[["subOct","SUB OCT"],["pw","PW"]],[264,311],46,166,30);
 // Each oscillator has its own vertical, tactile five-waveform column.
 // Shared engraved waveform pictograms, matching the LFO switch artwork.
 const waveLabels=["SAW","TRI","PLS","SQR","PWM","SINE"];
@@ -346,7 +346,8 @@ const waveformShapes=[
 const waveSvg = i=>'<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true" focusable="false">'+waveformShapes[i]+'</svg>';
 for(let osc=1;osc<=2;osc++){
  const row=el("div","osc-wave-stack",dcoSection);
- row.style.left=(osc===1?82:195)+"px";
+ row.style.left=(osc===1?79:191)+"px";
+ row.dataset.osc=String(osc);
  row.setAttribute("role","group");
  row.setAttribute("aria-label","Oscillator "+osc+" waveform");
  waveDisplayOrder.forEach(i=>{
@@ -443,7 +444,7 @@ for(let routeIndex=0;routeIndex<lfoRoutes.length;routeIndex++){
 lfoDisplay.onclick=()=>{lfoPopup.hidden=false;popupClose.focus();};
 lfoPopup.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();popupClose.click();}});
 paintLfoDisplay();
-const arp = section("ARPEGGIATOR", 52, 350, 316, 231, "white");
+const arp = section("ARPEGGIATOR", 52, 350, 397, 231, "white");
 arp.classList.add("arp-vintage","arp-redesign","arp-monitor-revision");
 function setArp(value){
  Object.assign(music.arp,value);
@@ -454,6 +455,7 @@ function setArp(value){
 const arpText=(text,x,y,w)=>{
  const e=el("span","arp-panel-label",arp);
  e.textContent=text;
+ e.classList.add("arp-label-"+text.toLowerCase());
  e.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;
  return e;
 };
@@ -584,7 +586,7 @@ function receiveArpMidiClock(event){
 }
 bindings.get("arpRate").push({input:{value:0},paint:paintArp});
 paintArp();
-const au = section("AUTOMATION", 377, 350, 269, 231, "white");
+const au = section("AUTOMATION", 457, 350, 253, 231, "white");
 function updateMiniStatus(state){
  const wasRecording=miniRecording;
  miniRecording=!!state.autoRecording;
@@ -669,7 +671,7 @@ autoActions.forEach(([id, icon, label, type], i) =>
     au,
     id,
     icon + "<span>" + label + "</span>",
-    10 + i*42,
+    8 + i*39,
     197,
     37,
     28,
@@ -698,11 +700,11 @@ autoActions.forEach(([id, icon, label, type], i) =>
 );
 // SPEED keeps its existing audio-engine parameter; the pot is only a
 // visual/control replacement for the vertical speed slider.
-const autoSpeedPot=rotary(au,"autoSpeed","SPEED",74,139,46);
+const autoSpeedPot=rotary(au,"autoSpeed","SPEED",184,76,46);
 autoSpeedPot.classList.add("sf-auto-speed-pot");
 // MORPH is intentionally a *visual-only* proposed control in this trial.
 // No value is sent to the DSP until the algorithm has been specified.
-const morphPot=rotary(au,"autoMorph","MORPH",155,139,44);
+const morphPot=rotary(au,"autoMorph","MORPH",184,145,44);
 morphPot.classList.add("sf-auto-morph-pot");
 morphPot.title="Independent gentle tempo drift on each recorded automation parameter: zero to plus/minus 45%";
 const automationEditor=createAutomationEditor({
@@ -736,7 +738,7 @@ setInterval(async()=>{
  }catch(e){}finally{miniBusy=false;}
 },650);
 // Combined VOICES / CIRCUIT section: existing parameters, circuits and modes retained.
-const analogPanel=section("VOICES / CIRCUIT",654,350,350,231,"white");
+const analogPanel=section("VOICES / CIRCUIT",718,350,326,231,"white");
 analogPanel.classList.add("track6-analog","sf-combined-voices");
 const ledRow=el("div","voice-leds",analogPanel);
 ledRow.innerHTML=Array.from({length:12},(_,i)=>'<span class="voice-cell"><i class="voice-light"></i><small>'+(i+1)+'</small></span>').join("");
@@ -802,8 +804,8 @@ characterToggle.title="ON = exclusive circuit, OFF = layered circuits";
 // Physical two-tier FX strips: two compact controls above one large
 // MIX potentiometer, followed by a dedicated effect ON/OFF rocker.
 for(const [name,x,w,top] of [
- ["DELAY",1012,128,[["delayTime","TIME"],["delayFeedback","FB"]]],
- ["REVERB",1148,128,[["reverbSize","SIZE"],["reverbDamp","DAMP"]]]
+ ["DELAY",1052,128,[["delayTime","TIME"],["delayFeedback","FB"]]],
+ ["REVERB",1188,128,[["reverbSize","SIZE"],["reverbDamp","DAMP"]]]
 ]){
  const sec=section(name,x,350,w,231);
  sec.classList.add('sf-fx-unified');
@@ -822,7 +824,7 @@ for(const [name,x,w,top] of [
  },"sf-fx-on");
  onOff.setAttribute("aria-label",name+" effect on/off");
 }
-const chorus = section("CHORUS",1284,350,128,231);
+const chorus = section("CHORUS",1324,350,128,231);
 chorus.classList.add("sf-fx-unified");
 // Shared big MIX pot at the same top-row position and diameter as FX strips.
 const chorusMix=rotary(chorus,"chorusMix","MIX",(128-54)/2,42,54);
@@ -847,7 +849,7 @@ const chorusOnSwitch=button(chorus,"chorus0","ON",(128-49)/2,199,49,24,()=>{
  refreshSwitches();
 },"sf-chorus-off");
 chorusOnSwitch.setAttribute("aria-label","Chorus effect on/off");
-const phase=section("PHASE",1420,350,128,231);
+const phase=section("PHASE",1460,350,128,231);
 phase.classList.add("sf-phase-panel","sf-fx-unified");
 for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",71,126]]){
  const pot=rotary(phase,key,label,x,y,54);pot.classList.add("sf-phase-pot",key==="phaseMix"?"sf-fx-mix-knob":"sf-fx-top-knob");
@@ -1511,8 +1513,8 @@ for (const [k, label] of [
 }
 // Responsive hardware layout: when height limits scale, use otherwise-wasted
 // horizontal room as *real panel width*, never as a stretched image.
-const upperWeights={LFO:.28,DCO:.23,MIXER:.09,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.09,"ENV 2 (AMP)":.08};
-const lowerWeights={"ARPEGGIATOR":.06,"AUTOMATION":.09,"VOICES / CIRCUIT":.26,"DELAY":.10,"REVERB":.10,"CHORUS":.10,"PHASE":.10,"MASTER":.19};
+const upperWeights={LFO:.41,DCO:.13,MIXER:.06,HPF:.03,FILTER:.20,"ENV 1 (FILTER)":.09,"ENV 2 (AMP)":.08};
+const lowerWeights={"ARPEGGIATOR":.43,"AUTOMATION":.08,"VOICES / CIRCUIT":.14,"DELAY":.07,"REVERB":.07,"CHORUS":.07,"PHASE":.07,"MASTER":.07};
 const sectionBase=[...document.querySelectorAll("#panel .section")].map(node=>({
  node,upper:node.classList.contains("upper"),name:node.dataset.section,
  left:Number.parseFloat(node.style.left),width:Number.parseFloat(node.style.width)
@@ -1547,6 +1549,8 @@ function scale(){
    section.node.style.width=(section.width+gain)+"px";
    section.node.style.setProperty("--sf-grow",gain+"px");
    section.node.style.setProperty("--sf-grow-half",(gain/2)+"px");
+   section.node.style.setProperty("--sf-grow-quarter",(gain/4)+"px");
+   section.node.style.setProperty("--sf-grow-threequarter",(gain*3/4)+"px");
    leftGrow+=gain;
   }
  }
