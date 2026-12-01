@@ -63,15 +63,18 @@ window.addEventListener("load",() => {
   "#instrument #brand .preset-header-save",
   "#instrument #panel > .section",
   "#instrument .section .fader","#instrument .section .sf-rotary",
+  "#instrument .section button","#instrument .section .track6-knob",
   "#instrument .section .hardware","#instrument .section .filter-choice",
   "#instrument .section .osc-wave-stack","#instrument .section .sf-octave-control",
   "#instrument .section .sf-lfo-display","#instrument .section .sf-auto-mini",
   "#instrument .section .arp-monitor","#instrument .section .voice-leds",
   "#instrument .section .sf-combined-voice-box",
   "#instrument .section .sf-combined-circuit-box",
-  "#instrument .section .sf-circuit-lane",
+  "#instrument .section .sf-circuit-lane","#instrument .section .sf-circuit-slide-wrap",
+  "#instrument .section .sf-circuit-name","#instrument .section .sf-osc-label",
   "#instrument .section .track6-modes","#instrument .section .arp-panel-label",
-  "#instrument .section h2"
+  "#instrument .section h2","#instrument .wheel-panel","#instrument .wheel",
+  "#instrument .octave-panel","#instrument .keyboard"
  ].join(",");
  const elements=[...document.querySelectorAll(selector)];
  const lookup=new Map();
@@ -86,7 +89,7 @@ window.addEventListener("load",() => {
   if(m==="sections")return el.matches(".section");
   if(m==="rails")return el.matches("#instrument > .rail");
   if(m==="header")return el.closest("#brand")!==null || el.matches(".sf-wood-cheek");
-  return el.matches(".section .fader,.section .sf-rotary,.section .hardware,.section .filter-choice,.section .osc-wave-stack,.section .sf-octave-control,.section .sf-lfo-display,.section .sf-auto-mini,.section .arp-monitor,.section .voice-leds,.section .sf-combined-voice-box,.section .sf-combined-circuit-box,.section .sf-circuit-lane,.section .track6-modes,.section .arp-panel-label,.section h2");
+  return el.matches(".section .fader,.section .sf-rotary,.section button,.section .track6-knob,.section .hardware,.section .filter-choice,.section .osc-wave-stack,.section .sf-octave-control,.section .sf-lfo-display,.section .sf-auto-mini,.section .arp-monitor,.section .voice-leds,.section .sf-combined-voice-box,.section .sf-combined-circuit-box,.section .sf-circuit-lane,.section .sf-circuit-slide-wrap,.section .sf-circuit-name,.section .sf-osc-label,.section .track6-modes,.section .arp-panel-label,.section h2,.wheel-panel,.wheel,.octave-panel,.keyboard");
  }
  function pick(node){
   for(let n=node;n && n!==instrument;n=n.parentElement)
