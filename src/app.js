@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-juno-v1";
-import { AudioClient } from "./audio/client.js?v=20261201-juno-v1";
+} from "./parameters.js?v=20261201-grit-v2";
+import { AudioClient } from "./audio/client.js?v=20261201-grit-v2";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-juno-v1";
+} from "./presets.js?v=20261201-grit-v2";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
@@ -744,7 +744,7 @@ const ledRow=el("div","voice-leds",analogPanel);
 ledRow.innerHTML=Array.from({length:12},(_,i)=>'<span class="voice-cell"><i class="voice-light"></i><small>'+(i+1)+'</small></span>').join("");
 const voiceBox=el("div","sf-combined-voice-box",analogPanel);
 const controls=el("div","track6-controls",voiceBox);
-for(const [label,k] of [["ANALOG","analog"],["AGE DRIFT","analogDetune"]]){
+for(const [label,k] of [["ANALOG","analog"],["AGE DRIFT","analogDetune"],["GRIT","grit"]]){
  const wrap=el("label","track6-knob",controls);
  const caption=el("span","analog-caption",wrap);caption.textContent=label;
  const rail=el("div","analog-rail",wrap);

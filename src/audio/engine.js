@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-juno-v1";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-juno-v1";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-grit-v2";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-grit-v2";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -596,8 +596,8 @@ export class SynthEngine {
       const x = sample * levels[kind] * gain * amp * voiceGain * v.velocity * 0.14 * tremolo;
       const pan = clamp(((v.index % 6) / 5 - 0.5) * p.width * 0.85
          + lf * (p.lfoInvertPan>=.5?-1:1)*p.lfoPan*.46,-.49,.49);
-      // 8 ms voice-reassignment overlap avoids clicks when long pad tails steal voices.
-      v.fade = Math.min(1, v.fade + 1 / (this.sr * 0.008));
+      // Original 4 ms voice-reassignment overlap avoids clicks when long pad tails steal voices.
+      v.fade = Math.min(1, v.fade + 1 / (this.sr * 0.004));
       const vl = x * Math.sqrt(0.5 - pan) * v.fade + v.tailL * (1 - v.fade),
         vr = x * Math.sqrt(0.5 + pan) * v.fade + v.tailR * (1 - v.fade);
       v.lastL = vl;

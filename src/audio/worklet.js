@@ -1,4 +1,4 @@
-import { SynthEngine } from "./engine.js?v=20261201-juno-v1";
+import { SynthEngine } from "./engine.js?v=20261201-grit-v2";
 class SFPolyProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
