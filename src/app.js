@@ -347,6 +347,7 @@ const waveSvg = i=>'<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="t
 for(let osc=1;osc<=2;osc++){
  const row=el("div","osc-wave-stack",dcoSection);
  row.style.left=(osc===1?79:191)+"px";
+ row.dataset.osc=String(osc);
  row.setAttribute("role","group");
  row.setAttribute("aria-label","Oscillator "+osc+" waveform");
  waveDisplayOrder.forEach(i=>{
@@ -454,6 +455,7 @@ function setArp(value){
 const arpText=(text,x,y,w)=>{
  const e=el("span","arp-panel-label",arp);
  e.textContent=text;
+ e.classList.add("arp-label-"+text.toLowerCase());
  e.style.cssText=`left:${x}px;top:${y}px;width:${w}px`;
  return e;
 };
