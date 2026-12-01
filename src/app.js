@@ -378,10 +378,20 @@ filterChoices.forEach((name,i)=>{
  b.classList.toggle("on",Math.round(params.filterModel)===i);
 });
 // LFO shares the exact DCO waveform shapes, stroke and SVG viewport.
-const lfoWaveIcons=[5,1,3].map(waveSvg);
-// The three central LFO buttons use the same casing and icon measurements.
-lfoWaveIcons.forEach((art,i)=>button(lfoSection,"lfo-"+i,art,
-  74+i*35,42,30,26,()=>{setParam("lfoWave",i);refreshSwitches();},"wave"));
+const lfoWaveIcons=[
+ waveSvg(5),waveSvg(1),waveSvg(3),
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 19L32 3V19"/></svg>',
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M3 3L32 19V3"/></svg>',
+ '<svg class="sf-wave-icon" viewBox="0 0 36 22" aria-hidden="true"><path d="M2 14H9V5H17V18H25V9H34"/></svg>'
+];
+lfoWaveIcons.forEach((art,i)=>{
+ const b=button(lfoSection,"lfo-"+i,art,73+i*36,47,30,26,()=>{
+  setParam("lfoWave",i);refreshSwitches();
+ },"wave");
+ b.title=["Sine","Triangle","Square","Rising ramp","Falling ramp","Sample and hold"][i];
+ b.setAttribute("aria-label","LFO "+b.title);
+ if(i>=3)b.classList.add("lfo-extra-wave");
+});
 // Click the recessed LFO display to open the full routing matrix.
 // Eight destinations share one waveform and speed, each with depth and polarity.
 const lfoRoutes=[
@@ -1036,11 +1046,11 @@ keyboard.addEventListener("pointercancel", releasePointer);
 keyboard.addEventListener("lostpointercapture", releasePointer);
 function setView(){view="key";keyboard.style.display="flex";}
 function refreshSwitches() {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++)
     setOn("lfo-" + i, Math.round(params.lfoWave) === i);
+  for (let i = 0; i < 3; i++)
     for (let osc = 1; osc <= 2; osc++)
       setOn(`wave${osc}-${i}`, Math.round(params["wave" + osc]) === i);
-  }
   for(let osc=1;osc<=2;osc++) for(let i=3;i<6;i++) setOn(`wave${osc}-${i}`,Math.round(params["wave"+osc])===i);
   setOn("bassBoost",params.bassBoost>=.5);
   setOn("characterToggle",params.characterToggle>=.5);
