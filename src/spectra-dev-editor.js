@@ -226,8 +226,8 @@ window.addEventListener("load",() => {
   focusKeys();
  };
  let changed=new Map();
- const storageKey="spectra12-dev-v5-layout";
- // Read only v5 edits; never carry forward broken v4 panel geometry.
+ const storageKey="spectra12-dev-v6-layout";
+ // Use isolated v6 edits; preserve balanced v5 base and avoid broken older panel layouts.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
  const store=()=>{
@@ -439,7 +439,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v5.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v6.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
