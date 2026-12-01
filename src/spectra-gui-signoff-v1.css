@@ -125,6 +125,23 @@
  border-color:#9c3d30!important;
  box-shadow:inset 0 1px 1px #fff3,0 0 7px #f3352e8c,0 0 0 1px #444b4c!important;
 }
+/* Both sets of LEDs use precisely the same recessed 10mm lens construction. */
+#instrument .section[data-section="CHORUS"] .sf-chorus-lamp,
+#instrument .section.sf-combined-voices .voice-light{
+ width:10px!important;height:10px!important;
+ box-sizing:border-box!important;opacity:1!important;filter:none!important;
+ border-radius:50%!important;outline:none!important;
+ background:radial-gradient(circle at 35% 28%,#4b2522 0%,#2b0d0b 38%,#080909 85%)!important;
+ border:1px solid #6b2925!important;
+ box-shadow:inset 0 1px 2px #000d,0 0 0 1px #444b4c!important;
+}
+#instrument .section[data-section="CHORUS"] .sf-chorus-lamp.lit,
+#instrument .section.sf-combined-voices .voice-light.lit{
+ background:radial-gradient(circle at 34% 25%,#ffe8c8,#ff7c54 32%,#ed3025 63%,#650800 98%)!important;
+ border-color:#9c3d30!important;
+ box-shadow:inset 0 1px 1px #fff3,0 0 7px #f3352e8c,0 0 0 1px #444b4c!important;
+}
+
 /* Only the OSC fine TUNE and four upper FX MIX knob index lines are shortened. */
 #instrument .section[data-section="DCO"] .sf-osc-knob .sf-knob-marker::before{
  height:6px!important;top:3px!important;
