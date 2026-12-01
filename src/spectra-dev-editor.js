@@ -173,8 +173,8 @@ window.addEventListener("load",() => {
   };
  }
  let changed=new Map();
- const storageKey="spectra12-dev-v3-layout";
- // Read any previous v3 edits before applying its default screenshot layout.
+ const storageKey="spectra12-dev-v4-layout";
+ // Read any previous v4 edits before applying its default screenshot layout.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
  const store=()=>{
@@ -395,7 +395,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v3.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v4.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
