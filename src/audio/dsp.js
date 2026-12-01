@@ -448,8 +448,8 @@ export class Model {
         this.gritBass+=bassA*(x-this.gritBass);
         const band=this.gritLow-this.gritBass;
         // Saturated low/mid harmonics only, parallel blend: smooth but raspy.
-        const textured=Math.tanh(band*2.35)/2.35-band*.72;
-        x+=textured*grit*.64;
+        const textured=Math.tanh(band*3.4)/2.0-band*.60;
+        x+=textured*grit*1.15;
       }else{
         this.gritLow=x;this.gritBass=x;
       }
