@@ -84,7 +84,7 @@
    the 8 track names are narrower and the timeline cells gain vertical pitch. */
 #instrument .section[data-section="AUTOMATION"] .sf-auto-mini{
  left:8px!important;top:44px!important;
- width:157px!important;height:150px!important;
+ width:calc(157px + var(--sf-grow-half,0px))!important;height:150px!important;
  padding:2px 3px 4px!important;
  box-sizing:border-box!important;
 }
@@ -110,11 +110,11 @@
 }
 /* Right column, stacked speed and morph, labels above the faces. */
 #instrument .section[data-section="AUTOMATION"] .sf-rotary.sf-auto-speed-pot{
- left:calc(184px + var(--sf-grow,0px))!important;
+ left:calc(184px + var(--sf-grow-half,0px))!important;
  top:72px!important;width:46px!important;height:60px!important;
 }
 #instrument .section[data-section="AUTOMATION"] .sf-rotary.sf-auto-morph-pot{
- left:calc(184px + var(--sf-grow,0px))!important;
+ left:calc(184px + var(--sf-grow-half,0px))!important;
  top:145px!important;width:44px!important;height:60px!important;
 }
 #instrument .section[data-section="AUTOMATION"] .sf-auto-speed-pot .sf-rotary-label,
