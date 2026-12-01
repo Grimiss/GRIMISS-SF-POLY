@@ -64,3 +64,19 @@
  background-size:100% 100%,145% 115%!important;
  background-position:center center,63% 7%!important;
 }
+
+/* Three horizontal character sliders fit above the mono/unison/poly row. */
+#instrument .section.sf-combined-voices .track6-controls{
+ top:0!important;
+ gap:3px!important;
+}
+#instrument .section.sf-combined-voices .track6-knob{
+ gap:1px!important;
+ height:34px!important;
+}
+#instrument .section.sf-combined-voices .track6-knob .analog-caption{
+ font:700 9px/11px Arial,sans-serif!important;
+}
+#instrument .section.sf-combined-voices .track6-knob .analog-rail{
+ height:20px!important;
+}
