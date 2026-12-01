@@ -7,7 +7,8 @@ window.addEventListener("load",() => {
  const styles=document.createElement("style");
  styles.textContent=`
  body.sf-dev-mode{cursor:crosshair}
- #sf-dev-toolbar{position:fixed;bottom:10px;right:10px;z-index:2147483640;
+ #sf-dev-toolbar{position:fixed;bottom:52px;right:10px;z-index:2147483640;
+   max-height:calc(100dvh - 68px);overflow-y:auto;
    width:270px;max-width:calc(100vw - 20px);padding:11px;box-sizing:border-box;
    background:#111b20;color:#e3e7e5;border:1px solid #56aee1;border-radius:8px;
    box-shadow:0 6px 20px #000b;font:12px/1.35 Arial,sans-serif}
@@ -32,6 +33,18 @@ window.addEventListener("load",() => {
    width:20px;height:20px;box-sizing:border-box;background:#10a9e3;
    border:2px solid #e6fbff;border-radius:4px;cursor:nwse-resize;touch-action:none}
  #sf-dev-toolbar small{display:block;color:#a8b7be}
+ #sf-dev-export-panel{position:fixed;inset:0;z-index:2147483645;
+   background:#000a;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+ #sf-dev-export-box{width:min(720px,95vw);max-height:85dvh;overflow:auto;background:#18262d;
+   border:2px solid #61beef;border-radius:10px;box-shadow:0 12px 40px #000b;padding:15px;
+   color:#e7f2f4;font:13px Arial,sans-serif}
+ #sf-dev-export-box textarea{width:100%;height:min(40dvh,350px);resize:vertical;box-sizing:border-box;
+   background:#08151c;color:#c5efff;border:1px solid #39718b;border-radius:4px;padding:8px;
+   font:11px/1.35 monospace;user-select:text;touch-action:auto}
+ #sf-dev-export-box button{padding:9px 14px;margin:6px 6px 6px 0;border-radius:5px;border:1px solid #72bada;
+   background:#203c4c;color:#e5f7ff;cursor:pointer}
+ #sf-dev-export-box button:focus-visible{outline:2px solid #b2e8ff}
+ #sf-dev-export-box p{color:#c3d6df;line-height:1.4}
  body.sf-dev-mode #instrument,body.sf-dev-mode #instrument *{cursor:crosshair!important}
  body.sf-dev-mode #sf-dev-resize{cursor:nwse-resize!important}
  body.sf-dev-mode #instrument *{touch-action:none}
@@ -55,6 +68,15 @@ window.addEventListener("load",() => {
  <input id="sf-dev-file" type="file" accept=".json,application/json" hidden />
  `;
  document.body.append(toolbar);
+ const exportPanel=document.createElement("div");exportPanel.id="sf-dev-export-panel";
+ exportPanel.innerHTML=`<div id="sf-dev-export-box" role="dialog" aria-modal="true" aria-label="Export layout JSON">
+  <h3>SPECTRA-12 · Layout JSON</h3>
+  <p>Your layout is shown below. Copy and paste it into ChatGPT, or use Download JSON. This avoids losing work when the browser blocks file downloads.</p>
+  <textarea id="sf-dev-json" spellcheck="false" aria-label="Layout JSON"></textarea>
+  <div><button id="sf-dev-copy">Copy JSON</button><button id="sf-dev-download">Download JSON</button><button id="sf-dev-close">Close</button></div>
+  <p id="sf-dev-export-note">Select the text to copy manually if clipboard access is blocked.</p>
+ </div>`;
+ document.body.append(exportPanel);
  const outline=document.createElement("div");outline.id="sf-dev-outline";document.body.append(outline);
  const resize=document.createElement("div");resize.id="sf-dev-resize";document.body.append(resize);
  const $=id=>document.getElementById(id);
@@ -89,6 +111,11 @@ window.addEventListener("load",() => {
  }
  let selected=null,gesture=null,history=[];
  let changed=new Map();
+ const storageKey="spectra12-dev-v3-layout";
+ const store=()=>{
+  try{localStorage.setItem(storageKey,JSON.stringify([...changed]))}catch(_){}
+ };
+
  // User's first layout export, built into this edition as the editable baseline.
  // e061 was 2px wide in the export; preserve its x/y but restore a usable 44px fader.
  const originalEdits=[
@@ -159,6 +186,7 @@ window.addEventListener("load",() => {
    if(Number.isFinite(v))el.style.setProperty(k,Math.max(k==="width"||k==="height"?2:-1000,Math.min(4000,v))+"px","important");
   }
   changed.set(el.dataset.devId,{x:d.x,y:d.y,w:d.w,h:d.h,position:d.position});
+  store();
  }
  // The editor always starts with the submitted JSON, not the old layout.
  for(const [id,x,y,w,h] of originalEdits){
@@ -168,6 +196,37 @@ window.addEventListener("load",() => {
   const safeW=id==="e000"?Math.min(w,Math.max(300,instrument.offsetWidth-x-40)):w;
   apply(el,{x,y,w:safeW,h,position:"absolute"});
  }
+ // Approximate panel boundaries read from the user's latest screenshot.
+ // These are reference coordinates, not stretched screenshot pixels.
+ const screenshotPanels=[
+  ["LFO",52,312],["DCO",372,319],["MIXER",699,191],
+  ["HPF",898,78],["FILTER",984,285],
+  ["ARPEGGIATOR",52,420],["AUTOMATION",480,237],
+  ["VOICES / CIRCUIT",725,315],["DELAY",1048,122],
+  ["REVERB",1178,125],["CHORUS",1311,126],
+  ["PHASE",1445,123],["MASTER",1576,126]
+ ];
+ for(const [name,x,w] of screenshotPanels){
+  const el=[...document.querySelectorAll("#panel>.section")].find(node=>node.dataset.section===name);
+  if(!el)continue;
+  const old=snapshot(el);apply(el,{...old,x,w,position:"absolute"});
+ }
+ // Display/fader placements inferred from the image. No text stretching.
+ for(const [id,x,y,w,h] of [
+  ["e019",50,80,213,145],["e015",277,63,38,155],
+  ["e124",206,71,46,60]
+ ]){
+  const el=lookup.get(id);if(el)apply(el,{x,y,w,h,position:"absolute"});
+ }
+ // Last saved changes take precedence over the screenshot starting point.
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey)||"null");
+  if(Array.isArray(saved))for(const [id,d] of saved){
+   const el=lookup.get(id);
+   if(el&&d&&["x","y","w","h"].every(k=>Number.isFinite(d[k])&&Math.abs(d[k])<5000))apply(el,d);
+  }
+ }catch(_){} 
+
  function start(el,kind,e){
   if(!el)return;
   selected=el;refresh();
@@ -224,15 +283,44 @@ window.addEventListener("load",() => {
   d.y+=(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0);
   apply(selected,d);refresh();
  },true);
- $("sf-dev-export").onclick=()=>{
+ function layoutJson(){
   const data={schema:"spectra12-layout-v1",model:"SPECTRA-12",
     coordinates:"logical pixels relative to element offset parent",created:new Date().toISOString(),
     elements:[...changed].map(([id,v])=>({id,name:label(lookup.get(id)),...v}))};
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");a.href=url;a.download="spectra-12-layout.json";document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
-  status("Exported "+data.elements.length+" layout changes. Send this JSON back for final production layout.");
+  return JSON.stringify(data,null,2);
+ }
+ let exported="";
+ $("sf-dev-export").onclick=()=>{
+  exported=layoutJson();
+  $("sf-dev-json").value=exported;
+  exportPanel.style.display="flex";
+  $("sf-dev-json").focus();
+  status("JSON ready for copying or download. Your layout is also saved locally in this browser.");
+
+ };
+ $("sf-dev-close").onclick=()=>{exportPanel.style.display="none"};
+ exportPanel.addEventListener("pointerdown",e=>{if(e.target===exportPanel)exportPanel.style.display="none"});
+ $("sf-dev-copy").onclick=async()=>{
+  const text=$("sf-dev-json").value;
+  try{
+   if(!navigator.clipboard?.writeText)throw Error("Clipboard API unavailable");
+   await navigator.clipboard.writeText(text);
+   $("sf-dev-export-note").textContent="Copied. Paste the JSON into the ChatGPT conversation.";
+  }catch(err){
+   $("sf-dev-json").focus();$("sf-dev-json").select();
+   $("sf-dev-export-note").textContent="Clipboard permission unavailable. JSON selected; press Ctrl+C (or long-press Copy).";
+  }
+ };
+ $("sf-dev-download").onclick=()=>{
+  const text=$("sf-dev-json").value;
+  try{
+   const blob=new Blob([text],{type:"application/json"});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v3.json";
+   a.style.display="none";document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),10000);
+   $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
+  }catch(err){$("sf-dev-export-note").textContent="Download blocked: "+err.message+". Use Copy JSON instead.";}
  };
  $("sf-dev-import").onclick=()=>$("sf-dev-file").click();
  $("sf-dev-file").onchange=async e=>{
@@ -251,7 +339,10 @@ window.addEventListener("load",() => {
   e.target.value="";
  };
  $("sf-dev-reset").onclick=()=>{
-  if(confirm("Reset all unsaved layout changes and reload the Development Edition?"))location.reload();
+  if(confirm("Reset local edits and reload the screenshot baseline?")){
+   try{localStorage.removeItem(storageKey)}catch(_){}
+   location.reload();
+  }
  };
- status("Loaded your 22 layout changes · "+elements.length+" elements selectable. You can now select overlapping controls from the dropdown.");
+ status("Screenshot layout applied · "+elements.length+" elements selectable. Export opens a copyable JSON panel.");
 },{once:true});
