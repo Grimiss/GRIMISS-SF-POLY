@@ -663,7 +663,7 @@ miniStatus.textContent="STOP";
 function paintMiniStatus(){
  const status=miniRecording?"REC":miniPlaying?"PLAY":"STOP";
  // LOOP and recording mode remain visible even when the transport is stopped.
- const mode=music.automation.overdub?"OVERDUB":"REPLACE";
+ const mode=music.automation.overdub?"OVERDUB":"OVERWRITE";
  const loop=music.automation.loop?"LOOP ON":"LOOP OFF";
  miniStatus.textContent=status+" · "+loop+" · "+mode;
  miniStatus.dataset.state=status;
