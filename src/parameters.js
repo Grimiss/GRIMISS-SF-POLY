@@ -71,6 +71,7 @@ export const specs = {
   reverbOn: [0, 1, 1],
   delayTime: [0.025, 2, 0.375, "log"],
   delayFeedback: [0, 0.88, 0.3],
+  delayDotted: [0, 1, 0], // 1.5x the free delay time, available in patch tools
   delayMix: [0, 1, 0.5],
   reverbSize: [0, 1, 0.6],
   reverbDamp: [0, 1, 0.55],
