@@ -577,7 +577,9 @@ export class Effects {
       else l = x;
     }
     this.cpos = (this.cpos + 1) % 4096;
-    this.time += (p.delayTime - this.time) * 0.00003;
+    // Retain the optional dotted-delay setting without changing normal timing.
+    const effectiveDelay=p.delayDotted>=.5?Math.min(2.85,p.delayTime*1.5):p.delayTime;
+    this.time += (effectiveDelay - this.time) * 0.00003;
     const dl = this.read(this.delay[0], this.pos, this.time * this.sr),
       dr = this.read(this.delay[1], this.pos, this.time * this.sr * 1.013);
     this.delay[0][this.pos] = saturate(l + dr * p.delayFeedback);
