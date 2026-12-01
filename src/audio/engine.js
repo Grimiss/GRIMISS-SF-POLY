@@ -566,6 +566,7 @@ export class SynthEngine {
     const wrappedLfo=this.lfoPhase+deltaLfo>=1;
     this.lfoPhase=(this.lfoPhase+deltaLfo)%1;
     const lw=Math.round(p.lfoWave);
+    if(lw!==5)this.lfoHoldReady=false;
     if(lw===5 && (wrappedLfo||!this.lfoHoldReady)){
       this.lfoHold=this.random()*2-1;
       this.lfoHoldReady=true;
