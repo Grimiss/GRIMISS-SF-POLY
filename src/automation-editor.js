@@ -264,6 +264,7 @@ export function createAutomationEditor({getAutomation,applyAutomation,getSnapsho
    e.classList.toggle("selected",e.dataset.id===selected);
  }
  const hide=()=>{overlay.hidden=true;};
+ close.type="button";
  close.onclick=hide;
  overlay.addEventListener("pointerdown",e=>{if(e.target===overlay)hide();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!overlay.hidden)hide();});
