@@ -146,7 +146,7 @@ function range(parent, k, label, x, y, w, h) {
   input.value = toUnit(k, params[k]);
   bind(k, input, (v) => {
     const u = toUnit(k, v);
-    cap.style.top = 27 + (1 - u) * (h - 43) + "px";
+    cap.style.top = 27 + (1 - u) * (Math.max(52,box.offsetHeight||h) - 43) + "px";
     // Parameter value stays available to assistive technology while dragging.
     // Native browser title tooltips obscure the slot and are intentionally disabled.
     input.removeAttribute("title");
@@ -861,7 +861,7 @@ const chorusOnSwitch=button(chorus,"chorus0","ON",(128-49)/2,199,49,24,()=>{
 chorusOnSwitch.setAttribute("aria-label","Chorus effect on/off");
 const phase=section("PHASE",1460,350,128,231);
 phase.classList.add("sf-phase-panel","sf-fx-unified");
-for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",71,126]]){
+for(const [key,label,x,y] of [["phaseMix","MIX",37,42],["phaseSpeed","SPEED",5,126],["phaseDepth","DEPTH",66,126]]){
  const pot=rotary(phase,key,label,x,y,54);pot.classList.add("sf-phase-pot",key==="phaseMix"?"sf-fx-mix-knob":"sf-fx-top-knob");
 }
 button(phase,"fx-phaseOn","ON",39.5,199,49,24,()=>{setParam("phaseOn",params.phaseOn>=.5?0:1);refreshSwitches();},"sf-phase-on");
