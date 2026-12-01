@@ -195,6 +195,8 @@ export class SynthEngine {
     this.seqPlaying = false;
     this.arpOwner = this.seqOwner = null;
     this.lfoPhase = 0;
+    this.lfoHold = 0;
+    this.lfoHoldReady = false;
     this.fx.clear();
     for (const v of this.voices)
       for (const m of v.models) {
