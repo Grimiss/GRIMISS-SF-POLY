@@ -146,6 +146,49 @@ for(const [category,names] of Object.entries(namesByCategory)){
  factoryGroups.push(group);
 }
 
+// Dedicated Juno audition patches are appended at the end so existing
+// factory preset indices (including Silken Strings at index 0) stay stable.
+// Reference patches deliberately separate raw source, ensemble and PWM.
+const referenceGroup={category:"Juno Reference",indices:[]};
+for(const [name,settings] of [
+ ["JUNO RAW",{
+   enableJuno:1,enableP6:0,enableP5:0,characterToggle:1,
+   wave1:2,wave2:0,mix1:.82,mix2:0,mixSub:.42,mixNoise:0,
+   filterModel:1,cutoff:13500,resonance:.06,hpf:10,
+   envAmount:0,ampA:.003,ampD:.28,ampS:.85,ampR:.25,
+   filterA:.005,filterD:.3,filterS:.6,filterR:.35,
+   analog:0,analogDetune:0,lfoPWM:0,lfoPitch:0,lfoFilter:0,
+   chorusOn:0,chorusMix:0,delayOn:0,delayMix:0,
+   reverbOn:0,reverbMix:0,phaseOn:0,volume:.55
+ }],
+ ["JUNO STRINGS",{
+   enableJuno:1,enableP6:0,enableP5:0,characterToggle:1,
+   wave1:0,wave2:4,mix1:.76,mix2:.32,mixSub:.28,mixNoise:0,
+   filterModel:1,cutoff:2350,resonance:.18,hpf:18,
+   envAmount:1.55,ampA:.48,ampD:1.6,ampS:.82,ampR:4.7,
+   filterA:.32,filterD:1.25,filterS:.58,filterR:3.3,
+   analog:.25,analogDetune:.22,lfoRate:.24,lfoDelay:.3,lfoPWM:.20,
+   chorusOn:1,chorusMode:1,chorusMix:.58,
+   delayOn:0,delayMix:0,reverbOn:1,reverbMix:.24,reverbSize:.68,
+   phaseOn:0,volume:.55
+ }],
+ ["JUNO PWM",{
+   enableJuno:1,enableP6:0,enableP5:0,characterToggle:1,
+   wave1:4,wave2:0,mix1:.82,mix2:0,mixSub:.24,mixNoise:0,
+   filterModel:1,cutoff:3400,resonance:.16,hpf:12,pw:.47,
+   envAmount:.85,ampA:.36,ampD:.9,ampS:.86,ampR:5.1,
+   filterA:.25,filterD:1.15,filterS:.66,filterR:2.9,
+   analog:.18,analogDetune:.14,lfoRate:.37,lfoDelay:.15,lfoPWM:.23,
+   chorusOn:1,chorusMode:2,chorusMix:.44,
+   delayOn:0,delayMix:0,reverbOn:1,reverbMix:.16,reverbSize:.61,
+   phaseOn:0,volume:.55
+ }]
+]){
+ const item=patch(name,settings);
+ factory.push(item);referenceGroup.indices.push(factory.length-1);
+}
+factoryGroups.push(referenceGroup);
+
 export function validatePatch(input) {
   if (!input || input.format !== "grimiss-sf-poly" || input.version !== 1)
     throw Error("Unsupported patch format or version.");
