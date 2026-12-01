@@ -215,13 +215,16 @@ export class JunoFilter {
     }
     this.g += (this.targetG - this.g) * 0.04;
     const g = this.g;
-    let y = saturate(x*.9 - res*3.1*this.feedback);
+    // Preserve the low-mid harmonic edge of the DCO as it enters the VCF.
+    // More input drive, restrained resonance compensation: audible dry buzz
+    // without forcing the lowpass into hard clipping.
+    let y = saturate(x*1.075 - res*2.85*this.feedback);
     for (let i = 0; i < 4; i++) {
       this.z[i] += g * (saturate(y) - saturate(this.z[i]));
       y = this.z[i];
     }
     this.feedback = y;
-    return y*(1+res*.25);
+    return y*(1.12+res*.20);
   }
 }
 // Vintage-inspired analogue filter algorithms; not component-exact circuit clones.
@@ -339,6 +342,7 @@ export class Model {
     this.f2 = 0;
     this.sub = 0;
     this.pw = 0.5;
+    this.pwmSmooth = 0.5;
     this.cutoff = 1000;
     this.hp = 0.999;
   }
@@ -390,8 +394,11 @@ export class Model {
     }
     const o = this.osc;
     const w1=Math.round(p.wave1),w2=Math.round(p.wave2);
-    const pwm1=w1===4?this.pwmWidth:this.pw;
-    const pwm2=w2===4?this.pwmWidth:this.pw;
+    // Slew duty-cycle changes at audio rate so wide PWM sweeps stay smooth.
+    // Preserve note articulation; never approach a fully closed pulse.
+    this.pwmSmooth+=(clamp(this.pwmWidth,.085,.915)-this.pwmSmooth)*.008;
+    const pwm1=w1===4?this.pwmSmooth:this.pw;
+    const pwm2=w2===4?this.pwmSmooth:this.pw;
     let out = 0;
     for (let n = 0; n < 2; n++) {
       let a, b;
@@ -434,6 +441,14 @@ export class Model {
       const extra=o[3].tick(this.f1*(1+.0013*(1+this.thickOffset*.4)),sr,p.wave1,pwm1);
       x += extra*p.mix1*body*.33;
       x += noise*p.mixNoise;
+      // DIGITAL circuit: Juno-inspired DCO pre-VCF gain, strong fundamentals
+      // and asymmetric low-order harmonic grit. The DCO stays pitch-stable;
+      // saturation is deliberately present even when ANALOG is set to zero.
+      // No extra front-panel controls and no effect on the other circuits.
+      if(k===2){
+        const dcoDrive=1.36;
+        x=Math.tanh((x+.055*x*x)*dcoDrive)/1.24;
+      }
       const highRaw = x - this.hpIn + this.hp * this.hpOut;
       const high = [4,5].includes(Math.round(p.filterModel)) ? x : highRaw;
       this.hpIn = x;
@@ -452,7 +467,7 @@ export class Model {
         this.filterFade = 1;
       }
       const activeFilter=this.filters[this.filterChoice];
-      const filterHz=this.cutoff*([1.42,1.06,.69,1,1,1,1][this.filterChoice]);
+      const filterHz=this.cutoff*([1.42,1.10,.81,1,1,1,1][this.filterChoice]);
       const filterRes=clamp(p.resonance*([1.16,1.05,.86,1,1,1,1][this.filterChoice])*(1+this.ageResonance*Math.pow(clamp(p.analogDetune,0,1),1.05)*0.16)
         + lfo*(p.lfoInvertRes>=.5?-1:1)*(p.lfoRes||0)*.35,0,.97);
       const semMorph=clamp(Math.log(Math.max(10,p.hpf)/10)/Math.log(300),0,1);
@@ -500,6 +515,8 @@ export class Effects {
     this.dcOut = [0, 0];
     this.dcPole = Math.exp((-TAU * 15) / sr);
     this.chorusEnable = 0;
+    this.chorusWet=[0,0];this.chorusDelaySmooth=[.008,.008];
+    this.chorusAir=[0,0];
     // Two first-order all-pass stages per channel, final in the FX chain.
     this.phaseStages = [[0,0],[0,0]];
     this.phaseLfo = 0;
@@ -527,6 +544,9 @@ export class Effects {
     this.bassShelfState.fill(0);
     this.phaseStages[0].fill(0);this.phaseStages[1].fill(0);
     this.phaseLfo = 0;this.phaseWet = 0;
+    this.chorusEnable=0;this.chorusWet.fill(0);
+    this.chorusDelaySmooth[0]=this.chorusDelaySmooth[1]=.008;
+    this.chorusAir.fill(0);
     this.boostSmoothed=0;
     this.tiltLow.fill(0);this.toneSmoothed=0;
   }
@@ -539,26 +559,31 @@ export class Effects {
   tick(l, r, p, lfo=0) {
     const mode = Math.round(p.chorusMode);
     this.chorusEnable += ((mode && (p.chorusOn ?? 1) >= .5 ? 1 : 0) - this.chorusEnable) * 0.002;
-    this.phase =
-      (this.phase +
-        (TAU * (mode === 2 ? 0.83 : mode === 3 ? 1.2 : 0.48)) / this.sr) %
-      TAU;
-    for (let c = 0; c < 2; c++) {
-      let x = c ? r : l;
-      this.chorus[c][this.cpos] = x;
-      const d =
-        (0.008 +
-          (mode === 3 ? 0.0035 : 0.002) * Math.sin(this.phase + c * Math.PI)) *
-        this.sr;
-      const wet = this.read(this.chorus[c], this.cpos, d);
-      this.color[c] += 0.28 * (wet - this.color[c]);
-      const mix = p.chorusMix * this.chorusEnable;
-      x = x * (1 - mix * 0.5) + this.color[c] * mix * 0.7;
-      if (c) r = x;
-      else l = x;
+    // Juno-style opposing stereo BBD sweeps. II is faster/deeper than I;
+    // I+II is rich without excessive pitch shift. Continuous interpolation
+    // and smoothed wet state prevent clicks when changing chorus buttons.
+    const chorusHz=mode===2?.84:mode===3?1.12:.52;
+    this.phase=(this.phase+TAU*chorusHz/this.sr)%TAU;
+    const chorusDepth=mode===2?.0033:mode===3?.0028:.0020;
+    for(let c=0;c<2;c++){
+      const x=c?r:l,opposite=c?Math.PI:0;
+      this.chorus[c][this.cpos]=x;
+      const sweep=Math.sin(this.phase+opposite) + .11*Math.sin(this.phase*2+opposite*.6);
+      const delaySec=.0084+chorusDepth*sweep;
+      this.chorusDelaySmooth[c]+=(delaySec-this.chorusDelaySmooth[c])*.003;
+      const delayed=this.read(this.chorus[c],this.cpos,this.chorusDelaySmooth[c]*this.sr);
+      // Mild BBD-bandwidth loss and air recovery, without audible noise.
+      this.chorusWet[c]+=(delayed-this.chorusWet[c])*.29;
+      this.chorusAir[c]+=(this.chorusWet[c]-this.chorusAir[c])*.055;
+      const wet=this.chorusWet[c]*.76+this.chorusAir[c]*.24;
+      const mix=clamp(p.chorusMix,0,1)*this.chorusEnable;
+      const processed=x*(1-mix*.22)+wet*mix*.68;
+      if(c)r=processed;else l=processed;
     }
     this.cpos = (this.cpos + 1) % 4096;
-    this.time += (p.delayTime - this.time) * 0.00003;
+    // Optional dotted-note feel: 1.5x current delay time, with safe memory bound.
+    const targetDelay=clamp(p.delayTime*(p.delayDotted>=.5?1.5:1),.025,2.85);
+    this.time += (targetDelay - this.time) * 0.00003;
     const dl = this.read(this.delay[0], this.pos, this.time * this.sr),
       dr = this.read(this.delay[1], this.pos, this.time * this.sr * 1.013);
     this.delay[0][this.pos] = saturate(l + dr * p.delayFeedback);
@@ -581,8 +606,10 @@ export class Effects {
       const b = this.rv[i],
         j = this.rpos[i],
         v = b[j];
-      this.damp[i] += (v - this.damp[i]) * (0.03 + (1 - p.reverbDamp) * 0.65);
-      b[j] = input + this.damp[i] * (0.45 + p.reverbSize * 0.49);
+      // Reverb feedback is moderately damped to prevent a hard metallic
+      // HF buildup on long chords, while retaining a soft spacious tail.
+      this.damp[i] += (v - this.damp[i]) * (0.04 + (1 - p.reverbDamp) * 0.42);
+      b[j] = input + this.damp[i] * (0.48 + p.reverbSize * 0.465);
       this.rpos[i] = (j + 1) % b.length;
       if (i < 4) rl += v * 0.25;
       else rr += v * 0.25;

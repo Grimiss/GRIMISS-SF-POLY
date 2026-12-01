@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261130-tone-v2";
-import { AudioClient } from "./audio/client.js?v=20261130-tone-v2";
+} from "./parameters.js?v=20261201-juno-v1";
+import { AudioClient } from "./audio/client.js?v=20261201-juno-v1";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261130-tone-v2";
+} from "./presets.js?v=20261201-juno-v1";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 const $ = (s) => document.querySelector(s),
   el = (tag, cls, parent) => {
@@ -1253,7 +1253,7 @@ browser.innerHTML=`
    <div><span class="preset-eyebrow">SOUND LIBRARY</span><h3>Factory &amp; User Presets</h3></div>
    <div class="preset-browser-tools">
      <button type="button" class="preset-browser-initialize" id="preset-browser-initialize" title="Reset all sound controls to initial defaults">INITIALIZE</button>
-     <span class="preset-sound-count">8 SOUND GROUPS · 160 PATCHES</span>
+     <span class="preset-sound-count">9 SOUND GROUPS · 163 PATCHES</span>
      <input id="preset-search" type="search" placeholder="Find a sound…" aria-label="Search presets">
    </div>
  </div>
@@ -1493,6 +1493,7 @@ $("#import").onchange = async (e) => {
 for (const [k, label] of [
   ["sync", "Hard sync"],
   ["polyMod", "Poly-Mod / cross modulation"],
+  ["delayDotted", "Dotted delay (×1.5 time)"],
   ["width", "Stereo width"],
 ]) {
   const l = el("label", "", $("#context-controls"));
@@ -1501,7 +1502,7 @@ for (const [k, label] of [
   i.type = "range";
   i.min = 0;
   i.max = 1;
-  i.step = k === "sync" ? 1 : 0.001;
+  i.step = k === "sync" || k === "delayDotted" ? 1 : 0.001;
   i.value = toUnit(k, params[k]);
   i.setAttribute("aria-label", label);
   bind(k, i, (v) => {
