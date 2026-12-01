@@ -14,7 +14,7 @@ import {
   readUsers,
   writeUsers,
 } from "./presets.js?v=20261201-final-hold";
-import { createAutomationEditor } from "./automation-editor.js?v=20261201-popup-dismiss";
+import { createAutomationEditor } from "./automation-editor.js?v=20261201-popup-transport";
 // The hardware faceplate is not selectable copy text. Preset/editor fields
 // remain normal editable inputs and textareas.
 const $ = (s) => document.querySelector(s),
@@ -634,6 +634,7 @@ function updateMiniStatus(state){
  miniRecording=!!state.autoRecording;
  miniPlaying=!!state.autoPlaying;
  paintMiniStatus();
+ automationEditor?.refreshTransport?.();
  if(wasRecording&&!miniRecording&&audio.node){
   audio.snapshot().then(snap=>{music.automation=snap.automation;renderAutomationMini(snap.automation,snap.autoPosition||0);}).catch(()=>{});
  }
@@ -661,9 +662,10 @@ const miniStatus=el("div","sf-mini-status",mini);
 miniStatus.textContent="STOP";
 function paintMiniStatus(){
  const status=miniRecording?"REC":miniPlaying?"PLAY":"STOP";
+ // LOOP and recording mode remain visible even when the transport is stopped.
  const mode=music.automation.overdub?"OVERDUB":"REPLACE";
- const loop=music.automation.loop?" · LOOP":"";
- miniStatus.textContent=status+(status==="STOP"?"":" · "+mode)+loop;
+ const loop=music.automation.loop?"LOOP ON":"LOOP OFF";
+ miniStatus.textContent=status+" · "+loop+" · "+mode;
  miniStatus.dataset.state=status;
 }
 function renderAutomationMini(auData=music.automation,position=0){
@@ -763,6 +765,14 @@ const morphPot=rotary(au,"autoMorph","MORPH",184,145,44);
 morphPot.classList.add("sf-auto-morph-pot");
 morphPot.title="Independent gentle tempo drift on each recorded automation parameter: zero to plus/minus 45%";
 const automationEditor=createAutomationEditor({
+ getTransportState:()=>({
+  playing:miniPlaying,recording:miniRecording,
+  loop:!!music.automation.loop,overdub:!!music.automation.overdub
+ }),
+ onTransport:action=>{
+  const button=document.getElementById("auto"+action);
+  if(button)button.click();
+ },
  getAutomation:()=>music.automation,
  getSnapshot:()=>initialized?audio.snapshot():Promise.resolve(null),
  applyAutomation:data=>{
@@ -1345,36 +1355,40 @@ browser.querySelector("#preset-browser-initialize").onclick=()=>{
 };
 // Factory library is organised exclusively by sound category.
 presetSearch.addEventListener("input",renderPresetBrowser);
+const presetNumber=(bank,index)=>bank+String(index+1).padStart(3,"0");
 function renderPresetBrowser(){
  const filter=presetSearch.value.trim().toLowerCase();
  presetResults.replaceChildren();
  const allFactory=el("div","preset-sound-columns",presetResults);
- for(const group of factoryGroups){
+ for(const [bankIndex,group] of factoryGroups.entries()){
+  const bank=String.fromCharCode(65+bankIndex);
   const entries=group.indices
-   .map(idx=>({id:"f"+idx,label:factory[idx].name}))
-   .filter(item=>(item.label+" "+group.category).toLowerCase().includes(filter));
+   .map((idx,number)=>({id:"f"+idx,label:factory[idx].name,code:presetNumber(bank,number)}))
+   .filter(item=>(item.label+" "+item.code+" "+group.category).toLowerCase().includes(filter));
   if(!entries.length)continue;
   const col=el("section","preset-sound-column",allFactory);
   const title=el("h4","",col);
-  title.textContent=group.category.toUpperCase()+" · "+entries.length;
+  title.textContent=bank+" · "+group.category.toUpperCase()+" · "+entries.length;
   for(const entry of entries){
    const b=el("button","preset-sound-item",col);
-   b.type="button";b.textContent=entry.label;b.title=entry.label;
+   b.type="button";b.textContent=entry.code+"  "+entry.label;b.title=entry.code+" · "+entry.label;
    b.classList.toggle("selected",activePresetId===entry.id);
    b.setAttribute("aria-pressed",String(activePresetId===entry.id));
    b.onclick=()=>{loadPatch(presetEntry(entry.id),entry.id);select.value=entry.id;dialog.close();};
   }
  }
  if(!allFactory.children.length)el("p","preset-empty",allFactory).textContent="No matching factory presets.";
- const userMatches=users.map((p,i)=>({id:"u"+i,label:p.name}))
-  .filter(entry=>(entry.label+" user").toLowerCase().includes(filter));
+ const userBank=String.fromCharCode(65+factoryGroups.length);
+ const userMatches=users.map((p,i)=>({id:"u"+i,label:p.name,code:presetNumber(userBank,i)}))
+  .filter(entry=>(entry.label+" "+entry.code+" user").toLowerCase().includes(filter));
  const user=el("section","preset-user-section",presetResults);
- const title=el("h4","",user);title.textContent="USER PRESETS · "+userMatches.length;
+ const title=el("h4","",user);title.textContent=userBank+" · USER PRESETS · "+userMatches.length;
  const grid=el("div","preset-user-grid",user);
  if(!userMatches.length)el("span","preset-no-users",grid).textContent=users.length?"No matching user presets":"Saved sounds appear here";
  for(const entry of userMatches){
   const b=el("button","preset-sound-item",grid);
-  b.type="button";b.textContent=entry.label;
+  b.type="button";b.textContent=entry.code+"  "+entry.label;
+  b.title=entry.code+" · "+entry.label;
   b.classList.toggle("selected",activePresetId===entry.id);
   b.onclick=()=>{loadPatch(presetEntry(entry.id),entry.id);select.value=entry.id;dialog.close();};
  }
