@@ -1,6 +1,6 @@
 /* SPECTRA-12 Development Edition · movable layout elements.
    Standalone editor: no production changes and no automated persistence. */
-(() => {
+window.addEventListener("load",() => {
  "use strict";
  const instrument=document.querySelector("#instrument");
  if(!instrument)return;
@@ -103,8 +103,9 @@
  function refresh(){
   if(!selected || !document.contains(selected)){outline.style.display=resize.style.display="none";return}
   const r=selected.getBoundingClientRect();
-  outline.style.cssText+=`display:block;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
-  resize.style.cssText+=`display:block;left:${r.right-9}px;top:${r.bottom-9}px;`;
+  outline.style.display="block";outline.style.left=r.left+"px";outline.style.top=r.top+"px";
+  outline.style.width=r.width+"px";outline.style.height=r.height+"px";
+  resize.style.display="block";resize.style.left=(r.right-9)+"px";resize.style.top=(r.bottom-9)+"px";
   $("sf-dev-selected").textContent=label(selected)+" · "+Math.round(selected.offsetLeft)+","+Math.round(selected.offsetTop)+" · "+Math.round(selected.offsetWidth)+"×"+Math.round(selected.offsetHeight);
  }
  function snapshot(el){
@@ -198,4 +199,4 @@
   if(confirm("Reset all unsaved layout changes and reload the Development Edition?"))location.reload();
  };
  status("Ready · "+elements.length+" movable elements. Export JSON when finished.");
-})();
+},{once:true});
