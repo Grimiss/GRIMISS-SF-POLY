@@ -24,3 +24,9 @@
 #instrument .section.sf-combined-voices .sf-circuit-slide-wrap .analog-rail{
  width:128px!important;max-width:128px!important;
 }
+
+/* Existing legacy hardware stylesheet forces PHASE DEPTH to left:75px;
+   put it five pixels inward, after that override, without hiding its rim. */
+#instrument .section.sf-phase-panel.sf-fx-unified .sf-rotary[data-param="phaseDepth"]{
+ left:70px!important;
+}
