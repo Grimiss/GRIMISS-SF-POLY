@@ -1,4 +1,4 @@
-import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-lfo6-v8";
+import { defaults, initialMusic, clampParam, specs } from "./parameters.js?v=20261201-gui-final";
 export function patch(name, params = {}) {
   return {
     format: "grimiss-sf-poly",
