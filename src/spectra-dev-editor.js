@@ -152,7 +152,9 @@ window.addEventListener("load",() => {
  function apply(el,d){
   if(!el||!d)return;
   // Direct dimensions, not CSS transform: text and controls retain natural fonts.
-  if(d.position==="static")el.style.setProperty("position","absolute","important");
+  // A number of buttons previously lived in CSS grid cells; a layout JSON
+  // x/y must refer to the parent directly rather than offset a grid cell.
+  el.style.setProperty("position","absolute","important");
   for(const [k,v] of [["left",d.x],["top",d.y],["width",d.w],["height",d.h]]){
    if(Number.isFinite(v))el.style.setProperty(k,Math.max(k==="width"||k==="height"?2:-1000,Math.min(4000,v))+"px","important");
   }
@@ -164,7 +166,7 @@ window.addEventListener("load",() => {
   const old=snapshot(el);
   // Brand width is responsive and must not overflow narrower screens.
   const safeW=id==="e000"?Math.min(w,Math.max(300,instrument.offsetWidth-x-40)):w;
-  apply(el,{x,y,w:safeW,h,position:old.position});
+  apply(el,{x,y,w:safeW,h,position:"absolute"});
  }
  function start(el,kind,e){
   if(!el)return;
@@ -196,7 +198,15 @@ window.addEventListener("load",() => {
   apply(g.el,result);refresh();
  },true);
  for(const type of ["pointerup","pointercancel"])document.addEventListener(type,()=>{gesture=null},true);
- window.addEventListener("resize",()=>requestAnimationFrame(refresh));
+ // The instrument's responsive layout can recalculate its panel locations on
+ // orientation changes; reapply all user choices after that calculation.
+ window.addEventListener("resize",()=>requestAnimationFrame(()=>{
+  for(const [id,d] of [...changed]){
+   const el=lookup.get(id);
+   if(el)apply(el,d);
+  }
+  refresh();
+ }));
  $("sf-dev-mode").onchange=()=>{selected=null;refresh();status("Selection mode: "+$("sf-dev-mode").selectedOptions[0].textContent)};
  $("sf-dev-undo").onclick=()=>{
   const entry=history.pop();if(!entry)return;
