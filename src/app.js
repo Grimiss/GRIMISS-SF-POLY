@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-lfo6-v8";
-import { AudioClient } from "./audio/client.js?v=20261201-lfo6-v8";
+} from "./parameters.js?v=20261201-gui-final";
+import { AudioClient } from "./audio/client.js?v=20261201-gui-final";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-lfo6-v8";
+} from "./presets.js?v=20261201-gui-final";
 import { createAutomationEditor } from "./automation-editor.js?v=20261128-ae-morph-v2";
 // The hardware faceplate is not selectable copy text. Preset/editor fields
 // remain normal editable inputs and textareas.
