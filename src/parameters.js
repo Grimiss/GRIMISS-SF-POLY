@@ -64,6 +64,7 @@ export const specs = {
   characterToggle: [0, 1, 1],
   analog: [0, 1, 0.3],
   analogDetune: [0, 1, 0.2],
+  grit: [0, 1, 0], // parallel, rounded low-mid harmonic texture; zero restores smooth original
   voiceMode: [0, 2, 2],
   bend: [-2, 2, 0],
   mod: [0, 1, 0],
