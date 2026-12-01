@@ -226,7 +226,7 @@ window.addEventListener("load",() => {
   focusKeys();
  };
  let changed=new Map();
- const storageKey="spectra12-dev-v6-layout";
+ const storageKey="spectra12-dev-v7-layout";
  // Use isolated v6 edits; preserve balanced v5 base and avoid broken older panel layouts.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
@@ -236,19 +236,9 @@ window.addEventListener("load",() => {
 
  // User's first layout export, built into this edition as the editable baseline.
  // e061 was 2px wide in the export; preserve its x/y but restore a usable 44px fader.
- const originalEdits=[
-  ["e014",7,63,38,155],["e019",55,80,235,145],
-  ["e015",302,63,38,155],["e033",314,46,30,166],
-  ["e032",263,46,30,166],["e027",130.23700233388453,40.18495345643217,99,16],
-  ["e056",18,44,46,135.8439115806334],["e057",23,199,36,26],
-  ["e060",69,46,44,166],["e061",31,46,44,166],
-  ["e070",74,138,45,26],["e068",74,92,45,26],
-  ["e069",16,138,45,26],["e067",15,92,45,26],
-  ["e066",72,46,45,26],["e065",15,46,45,26],
-  ["e064",69,0,45,26],["e063",15,0,45,26],
-  ["e062",132,46,44,166],["e000",43,11,1853,61],
-  ["e002",350,7,321,48],["e124",191,71.23697322738929,46,60]
- ];
+ // The user's 1 Dec v6 JSON (58 entries): apply all except the 3 DCO
+ // edits so OSCILLATORS is fully restored from the working synth layout.
+ const originalEdits=[["e014",7,63,38,155],["e019",55,80,235,145],["e015",302,63,38,155],["e056",18,44,46,135.8439115806334],["e057",23,199,36,26],["e060",72.49974064193766,46,44,166],["e061",13,46,44,166],["e070",74,138,45,26],["e068",74,92,45,26],["e069",16,138,45,26],["e067",15,92,45,26],["e066",72,46,45,26],["e065",15,46,45,26],["e064",69,0,45,26],["e063",15,0,45,26],["e062",132,46,44,166],["e000",43,11,1853,61],["e002",364,4,321,48],["e124",211,48,46,60],["e076",173,46,42,166],["e074",63.005172737977816,46,42,166],["e075",117.99835056048552,46,42,166],["e082",173,46,42,166],["e079",8,45.76320561065914,42,166],["e080",63.005056282487814,46,42,166],["e081",117.99835056048552,46,42,166],["e125",211,122,44,60],["e123",217,207,37,27],["e119",49.80211516406865,207,37,27],["e120",91.60428855051946,207,37,27],["e121",133.40640371458812,207,37,27],["e122",175.19658329031418,207,37,27],["e126",802,349.2370023338845,349,247],["e139",41.9285491695249,0,44,13],["e140",0,14,128,24],["e143",41.66775094097889,0,45,13],["e144",0,14,128,24],["e147",41,0,47,12],["e148",0,14,128,24],["e010",41,333,1854,11],["e011",41,600,1854,11],["e001",89,-5,257,72],["e004",1031,19.659038059451525,289,23],["e003",731.7452573442562,20,276,22],["e181",4,18.5182705952571,62,25],["e153",10,134,48,73],["e154",81,134,48,73],["e159",10,134,48,73],["e160",81,134,48,73],["e166",14,167,45,24],["e167",80,166,45,24],["e172",10,123,48,73],["e117",5,44,201.5780442096833,148],["e137",169,72,163,155],["e129",11,72,141,155]];
  function mode(){return $("sf-dev-mode").value}
  function validFor(el){
   if(!el)return false;
@@ -439,7 +429,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v6.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v7.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
@@ -467,5 +457,5 @@ window.addEventListener("load",() => {
    location.reload();
   }
  };
- status("Restored balanced v2 layout · "+elements.length+" selectable elements. Grid is optional.");
+ status("Loaded new JSON: 55 edits; OSCILLATORS restored unchanged · "+elements.length+" selectable elements.");
 },{once:true});
