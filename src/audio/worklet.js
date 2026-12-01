@@ -1,4 +1,4 @@
-import { SynthEngine } from "./engine.js?v=20261201-lfo6-v8";
+import { SynthEngine } from "./engine.js?v=20261201-gui-final";
 class SFPolyProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
