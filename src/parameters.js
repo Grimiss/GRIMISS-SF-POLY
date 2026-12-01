@@ -1,7 +1,7 @@
 export const specs = {
   lfoRate: [0.001, 20, 0.28, "log"],
   lfoDelay: [0, 20, 0],
-  lfoWave: [0, 2, 0],
+  lfoWave: [0, 5, 0], // sine, triangle, square, rising/falling ramps, sample-and-hold
   lfoPitch: [0, 2, 0],
   lfoPWM: [0, 0.45, 0.06],
   lfoFilter: [0, 4, 0],
