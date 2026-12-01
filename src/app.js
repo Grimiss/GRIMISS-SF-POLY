@@ -1070,6 +1070,7 @@ function setView(){view="key";keyboard.style.display="flex";}
 function refreshSwitches() {
   for (let i = 0; i < 6; i++)
     setOn("lfo-" + i, Math.round(params.lfoWave) === i);
+  paintLfoDisplay();
   for (let i = 0; i < 3; i++)
     for (let osc = 1; osc <= 2; osc++)
       setOn(`wave${osc}-${i}`, Math.round(params["wave" + osc]) === i);
