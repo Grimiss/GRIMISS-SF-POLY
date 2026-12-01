@@ -35,8 +35,8 @@ window.addEventListener("load",() => {
  #sf-dev-toolbar small{display:block;color:#a8b7be}
  #sf-dev-grid{position:absolute;left:0;top:0;width:100%;height:100%;
   pointer-events:none;z-index:20000;display:none;
-  background-image:linear-gradient(to right,#42aee866 1px,transparent 1px),
-                   linear-gradient(to bottom,#42aee866 1px,transparent 1px);
+  background-image:linear-gradient(to right,#83afc520 1px,transparent 1px),
+                   linear-gradient(to bottom,#83afc520 1px,transparent 1px);
   background-size:10px 10px}
  body.sf-dev-mode #instrument>.rail{pointer-events:auto!important;cursor:grab!important;z-index:40!important}
  body.sf-dev-mode #instrument #brand .grimiss-brand-art{pointer-events:auto!important;cursor:grab!important}
@@ -77,7 +77,7 @@ window.addEventListener("load",() => {
   <button id="sf-dev-reset">Reset</button>
  </div>
  <div class="sf-dev-options">
-  <label><input id="sf-dev-grid-on" type="checkbox" checked />Grid</label>
+  <label><input id="sf-dev-grid-on" type="checkbox" />Grid</label>
   <label><input id="sf-dev-snap" type="checkbox" />Snap 10px</label>
   <label><input id="sf-dev-multi" type="checkbox" />Multi-select</label>
  </div>
@@ -93,7 +93,7 @@ window.addEventListener("load",() => {
  `;
  document.body.append(toolbar);
  const grid=document.createElement("div");grid.id="sf-dev-grid";instrument.append(grid);
- grid.style.display="block";
+ grid.style.display="none";
  const exportPanel=document.createElement("div");exportPanel.id="sf-dev-export-panel";
  exportPanel.innerHTML=`<div id="sf-dev-export-box" role="dialog" aria-modal="true" aria-label="Export layout JSON">
   <h3>SPECTRA-12 · Layout JSON</h3>
@@ -173,8 +173,8 @@ window.addEventListener("load",() => {
   };
  }
  let changed=new Map();
- const storageKey="spectra12-dev-v4-layout";
- // Read any previous v4 edits before applying its default screenshot layout.
+ const storageKey="spectra12-dev-v5-layout";
+ // Read only v5 edits; never carry forward broken v4 panel geometry.
  let savedAtLoad=null;
  try{savedAtLoad=JSON.parse(localStorage.getItem(storageKey)||"null")}catch(_){}
  const store=()=>{
@@ -265,28 +265,9 @@ window.addEventListener("load",() => {
   const safeW=id==="e000"?Math.min(w,Math.max(300,instrument.offsetWidth-x-40)):w;
   apply(el,{x,y,w:safeW,h,position:"absolute"});
  }
- // Approximate panel boundaries read from the user's latest screenshot.
- // These are reference coordinates, not stretched screenshot pixels.
- const screenshotPanels=[
-  ["LFO",52,312],["DCO",372,319],["MIXER",699,191],
-  ["HPF",898,78],["FILTER",984,285],
-  ["ARPEGGIATOR",52,420],["AUTOMATION",480,237],
-  ["VOICES / CIRCUIT",725,315],["DELAY",1048,122],
-  ["REVERB",1178,125],["CHORUS",1311,126],
-  ["PHASE",1445,123],["MASTER",1576,126]
- ];
- for(const [name,x,w] of screenshotPanels){
-  const el=[...document.querySelectorAll("#panel>.section")].find(node=>node.dataset.section===name);
-  if(!el)continue;
-  const old=snapshot(el);apply(el,{...old,x,w,position:"absolute"});
- }
- // Display/fader placements inferred from the image. No text stretching.
- for(const [id,x,y,w,h] of [
-  ["e019",50,80,213,145],["e015",277,63,38,155],
-  ["e124",206,71,46,60]
- ]){
-  const el=lookup.get(id);if(el)apply(el,{x,y,w,h,position:"absolute"});
- }
+ // Development v5 restores the previously approved v2 layout:
+ // DO NOT independently reposition or resize whole panels from screenshots.
+ // Earlier v4 screenshot overrides caused panels and controls to drift apart.
  // Last saved changes take precedence over the screenshot starting point.
  try{
   if(Array.isArray(savedAtLoad))for(const [id,d] of savedAtLoad){
@@ -395,7 +376,7 @@ window.addEventListener("load",() => {
   try{
    const blob=new Blob([text],{type:"application/json"});
    const url=URL.createObjectURL(blob);
-   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v4.json";
+   const a=document.createElement("a");a.href=url;a.download="spectra-12-layout-v5.json";
    a.style.display="none";document.body.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),10000);
    $("sf-dev-export-note").textContent="Download requested. If the browser blocks it, use Copy JSON above.";
@@ -423,5 +404,5 @@ window.addEventListener("load",() => {
    location.reload();
   }
  };
- status("Screenshot layout applied · "+elements.length+" elements selectable. Export opens a copyable JSON panel.");
+ status("Restored balanced v2 layout · "+elements.length+" selectable elements. Grid is optional.");
 },{once:true});
