@@ -168,5 +168,77 @@
     <script type="module" src="src/headers.js?v=grit-v2"></script>
     <script src="src/spectra-final-layout-v1.js?v=20261201-brand-repair-v2" defer></script>
     <script src="src/sf-poly-12-focused-layout-approved-v2.js?v=grit-v2" defer></script>
+    <script>
+    /* Final cosmetic alignment. Apply after the legacy layout locks. */
+    window.addEventListener("load",()=>{
+      const q=(s)=>document.querySelector(s);
+      const set=(el,props)=>{if(el)for(const [k,v] of Object.entries(props))el.style.setProperty(k,typeof v==="number"?v+"px":v,"important");};
+      const apply=()=>{
+        const arp=q('.section[data-section="ARPEGGIATOR"]');
+        if(arp){
+          const groups=[
+            [60,["arpDot","arpTrip"],"time",1,45],
+            [66,["range1","range2","range3","range4"],"oct",2,29],
+            [68,["arpDiv4","arpDiv8","arpDiv16","arpDiv32"],"div",2,29],
+            [148,["arpUp","arpDown","arpPendulum","arpRandom","arpPlayed","arpWalk"],"order",3,46]
+          ];
+          const gap=Math.max(2,(arp.clientWidth-20-342)/3);
+          let x=10;
+          for(const [w,ids,label,cols,bw] of groups){
+            set(arp.querySelector(".arp-label-"+label),{left:x,top:115,width:w,height:14});
+            const step=cols===1?0:(w-bw)/(cols-1);
+            ids.forEach((id,i)=>set(q("#"+id),{left:x+(cols===1?(w-bw)/2:(i%cols)*step),top:130+25*Math.floor(i/cols),width:bw,height:22}));
+            x+=w+gap;
+          }
+          const h=arp.querySelector("h2"),ref=q('.section[data-section="AUTOMATION"] h2');
+          if(h&&ref)set(h,{"font-size":getComputedStyle(ref).fontSize});
+        }
+        const au=q('.section[data-section="AUTOMATION"]');
+        if(au){
+          const screen=au.querySelector(".sf-auto-mini");
+          const pots=[au.querySelector(".sf-auto-speed-pot"),au.querySelector(".sf-auto-morph-pot")];
+          for(const p of pots)if(p){
+            if(!p.dataset.finalOriginalTop)p.dataset.finalOriginalTop=String(p.offsetTop);
+            if(!p.dataset.finalOriginalLeft)p.dataset.finalOriginalLeft=String(p.offsetLeft);
+            const left=Math.min(au.clientWidth-p.offsetWidth-5,Math.max(Number(p.dataset.finalOriginalLeft)+8,screen?screen.offsetLeft+screen.offsetWidth+5:0));
+            set(p,{left,top:Number(p.dataset.finalOriginalTop)-5});
+          }
+        }
+        const master=q(".sf-master-lower"),phase=q(".sf-phase-panel");
+        if(master&&phase){
+          const ref=phase.querySelector('[data-param="phaseSpeed"]');
+          const face=ref?.querySelector(".sf-knob-face");
+          const w=ref?.offsetWidth||48,h=ref?.offsetHeight||73,top=ref?.offsetTop||134;
+          const size=face?.offsetWidth||39,faceTop=face?.offsetTop||25;
+          for(const [key,center] of [["pedalMix",.21],["tone",.79]]){
+            const p=master.querySelector('[data-param="'+key+'"]');
+            set(p,{left:master.clientWidth*center-w/2,top,width:w,height:h});
+            set(p?.querySelector(".sf-knob-face"),{width:size,height:size,top:faceTop});
+            set(p?.querySelector(".sf-rotary-label"),{"font":getComputedStyle(ref.querySelector(".sf-rotary-label")).font,"white-space":"nowrap"});
+          }
+          const volume=master.querySelector(".master-volume");
+          set(volume,{left:(master.clientWidth-76)/2,top:39.5,width:76,height:90});
+          set(volume?.querySelector(".sf-knob-face"),{width:58,height:58,top:25});
+        }
+        const delay=q('.section[data-section="LFO"] .fader[data-param="lfoDelay"]');
+        if(delay){if(!delay.dataset.finalOriginalLeft)delay.dataset.finalOriginalLeft=String(delay.offsetLeft);set(delay,{left:Number(delay.dataset.finalOriginalLeft)-3});}
+        const brand=q("#brand"),title=q("#brand #patches strong"),sub=q("#brand .subtitle"),stripes=q("#brand .stripes");
+        if(brand&&title&&sub&&stripes){
+          const left=getComputedStyle(brand,"::before"),a=parseFloat(left.left)+parseFloat(left.width),b=stripes.offsetLeft;
+          const center=(a+b)/2, width=Math.min(360,b-a-16);
+          for(const el of [title,sub]){
+            const parentOffset=el.offsetParent===brand?0:el.offsetParent?.offsetLeft||0;
+            set(el,{left:center-parentOffset-width/2,width,"text-align":"center","transform":"none"});
+            const range=document.createRange();range.selectNodeContents(el);
+            const rect=range.getBoundingClientRect(),box=el.getBoundingClientRect();
+            if(rect.width>0&&box.width>0)set(el,{transform:"scaleX("+box.width/rect.width+")","transform-origin":"center center"});
+          }
+        }
+      };
+      const schedule=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(apply)));
+      schedule();document.fonts?.ready.then(schedule);
+      window.addEventListener("resize",schedule);
+    },{once:true});
+    </script>
   </body>
 </html>
