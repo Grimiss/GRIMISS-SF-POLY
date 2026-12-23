@@ -1,8 +1,9 @@
-import { SynthEngine } from "./engine.js?v=20261201-final-hold";
+import { SynthEngine } from "./engine.js?v=20261223-pedal";
 class SFPolyProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
     this.engine = new SynthEngine(sampleRate);
+    this.engine.fx.externalMaster = options?.processorOptions?.externalMaster;
     this.blocks = 0;
     this.port.onmessage = ({ data }) => {
       if (data.type === "snapshot") {
@@ -19,7 +20,7 @@ class SFPolyProcessor extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const out = outputs[0];
     if (out.length < 2) return true;
-    this.engine.render(out[0], out[1]);
+    this.engine.render(out[0], out[1], outputs[1]?.[0], outputs[2]?.[0], outputs[3]?.[0]);
     if (++this.blocks % 16 === 0) {
       const e = this.engine;
       this.port.postMessage({

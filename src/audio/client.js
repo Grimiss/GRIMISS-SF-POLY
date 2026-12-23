@@ -1,5 +1,7 @@
 export class AudioClient {
-  constructor(onstate) {
+  // Optional Studio endpoints must share a context and provide a Poly-only return.
+  constructor(onstate, pedalboardA = null) {
+    this.pedalboardA = pedalboardA;
     this.onstate = onstate;
     this.context = null;
     this.node = null;
@@ -21,16 +23,35 @@ export class AudioClient {
     }
   }
   async init() {
-    this.context = new AudioContext({ latencyHint: "interactive" });
+    const board = this.pedalboardA;
+    this.context = board?.deskInput.context ?? new AudioContext({ latencyHint: "interactive" });
     await this.context.audioWorklet.addModule(
-      new URL("./worklet.js?v=20261201-final-hold", import.meta.url),
+      new URL("./worklet.js?v=20261223-pedal", import.meta.url),
     );
     this.node = new AudioWorkletNode(this.context, "sf-poly", {
       numberOfInputs: 0,
-      numberOfOutputs: 1,
-      outputChannelCount: [2],
+      numberOfOutputs: board ? 4 : 1,
+      outputChannelCount: board ? [2, 1, 1, 1] : [2],
+      processorOptions: { externalMaster: !!board },
     });
-    this.node.connect(this.context.destination);
+    if (board) {
+      // Mono control outputs drive stereo gains at audio rate, including automation.
+      const controlledGain = (output) => {
+        const gain = this.context.createGain();
+        gain.gain.value = 0;
+        this.node.connect(gain.gain, output);
+        return gain;
+      };
+      const dry = controlledGain(1);
+      const wet = controlledGain(2);
+      const master = controlledGain(3);
+      this.node.connect(board.input);
+      this.node.connect(dry).connect(master);
+      board.output.connect(wet).connect(master);
+      master.connect(board.deskInput);
+    } else {
+      this.node.connect(this.context.destination);
+    }
     this.node.port.onmessage = ({ data }) => {
       if (data.type === "snapshot") {
         this.pending.get(data.id)?.(data.state);

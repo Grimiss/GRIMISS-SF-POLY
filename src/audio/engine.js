@@ -1,5 +1,5 @@
-import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261201-final-hold";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261201-final-hold";
+import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261223-pedal";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261223-pedal";
 class Voice {
   constructor(sr, i) {
     this.index = i;
@@ -626,11 +626,16 @@ export class SynthEngine {
     this.right = Number.isFinite(this.fx.right) ? this.fx.right : 0;
     this.frame++;
   }
-  render(left, right) {
+  render(left, right, dry, wet, master) {
     for (let i = 0; i < left.length; i++) {
       this.tick();
       left[i] = this.left;
       right[i] = this.right;
+      if (master) {
+        dry[i] = 1 - this.p.pedalMix;
+        wet[i] = this.p.pedalMix;
+        master[i] = this.p.volume;
+      }
     }
   }
   snapshot() {

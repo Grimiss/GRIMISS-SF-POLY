@@ -65,6 +65,14 @@
     <link rel="stylesheet" href="src/sf-poly-12-preset-browser-crt-v1.css?v=20261201-banks" />
     <link rel="stylesheet" href="src/sf-poly-12-midi-settings-v1.css?v=20261201-midi-routing" />
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Oxanium:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      #instrument .section.sf-master-lower .sf-rotary:is(.master-volume,[data-param="pedalMix"]){
+        left:calc(25% - 30px)!important;top:51px!important;width:60px!important;height:82px!important;
+      }
+      #instrument .section.sf-master-lower .sf-rotary[data-param="pedalMix"]{left:calc(75% - 30px)!important}
+      #instrument .section.sf-master-lower .sf-rotary:is(.master-volume,[data-param="pedalMix"]) .sf-knob-face{width:44px!important;height:44px!important;top:25px!important}
+      #instrument .section.sf-master-lower .sf-rotary:is(.master-volume,[data-param="pedalMix"]) .sf-rotary-label{font:800 10px/15px Arial,sans-serif!important;white-space:nowrap}
+    </style>
   </head>
   <body>
     <main id="viewport">
@@ -154,7 +162,7 @@
         panel.
       </p>
     </dialog>
-    <script type="module" src="src/app.js?v=20261201-midi-routing"></script>
+    <script type="module" src="src/app.js?v=20261223-pedal"></script>
     <script type="module" src="src/headers.js?v=20261201-no-stretch-v2"></script>
     <script src="src/spectra-final-layout-v1.js?v=20261201-brand-repair-v2" defer></script>
     <script src="src/sf-poly-12-focused-layout-approved-v2.js?v=20261201-user-json-v3" defer></script>

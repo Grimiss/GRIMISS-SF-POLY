@@ -4,8 +4,8 @@ import {
   toUnit,
   fromUnit,
   initialMusic,
-} from "./parameters.js?v=20261201-final-hold";
-import { AudioClient } from "./audio/client.js?v=20261201-final-hold";
+} from "./parameters.js?v=20261223-pedal";
+import { AudioClient } from "./audio/client.js?v=20261223-pedal";
 import {
   factory,
   factoryGroups,
@@ -13,7 +13,7 @@ import {
   validatePatch,
   readUsers,
   writeUsers,
-} from "./presets.js?v=20261201-final-hold";
+} from "./presets.js?v=20261223-pedal";
 import { createAutomationEditor } from "./automation-editor.js?v=20261201-popup-transport";
 // The hardware faceplate is not selectable copy text. Preset/editor fields
 // remain normal editable inputs and textareas.
@@ -282,6 +282,8 @@ const masterSection=section("MASTER",1596,350,128,231,"white");
 masterSection.classList.add("sf-master-lower");
 const masterVolume=rotary(masterSection,"volume","VOLUME",12,65,76);
 masterVolume.classList.add("master-volume");
+const pedalMix=rotary(masterSection,"pedalMix","PEDAL MIX",0,46,60);
+pedalMix.title="Pedalboard A balance · standalone always plays the full synth signal";
 const masterTone=rotary(masterSection,"tone","TONE",103,104,56);
 masterTone.classList.add("master-tone");
 masterTone.title="Tilt tone: left boosts bass and reduces treble; centre is flat; right boosts treble and reduces bass";

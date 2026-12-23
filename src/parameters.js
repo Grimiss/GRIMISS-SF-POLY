@@ -54,6 +54,7 @@ export const specs = {
   tone: [-1, 1, 0], // bipolar master tilt EQ: bass/treble opposite directions
   width: [0, 1, 0.7],
   volume: [0, 1, 0.65],
+  pedalMix: [0, 1, 1],
   character: [0, 1, 0.5], // legacy preset compatibility
   levelJuno: [0, 1, 1],
   levelP6: [0, 1, 1],

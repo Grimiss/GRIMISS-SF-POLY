@@ -658,7 +658,8 @@ export class Effects {
     this.dcOut[1] = yr;
     // Revised master output: approximately +5 dB versus the previous build.
     // Saturation provides a ceiling for dense chords and boosted basses.
-    this.left = saturate(yl * p.volume * 1.8);
-    this.right = saturate(yr * p.volume * 1.8);
+    const level = this.externalMaster ? 1 : p.volume;
+    this.left = saturate(yl * level * 1.8);
+    this.right = saturate(yr * level * 1.8);
   }
 }
