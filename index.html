@@ -200,8 +200,9 @@
           for(const p of pots)if(p){
             if(!p.dataset.finalOriginalTop)p.dataset.finalOriginalTop=String(p.offsetTop);
             if(!p.dataset.finalOriginalLeft)p.dataset.finalOriginalLeft=String(p.offsetLeft);
-            const left=Math.min(au.clientWidth-p.offsetWidth-5,Math.max(Number(p.dataset.finalOriginalLeft)+8,screen?screen.offsetLeft+screen.offsetWidth+5:0));
-            set(p,{left,top:Number(p.dataset.finalOriginalTop)-5});
+            const edge=screen?screen.offsetLeft+screen.offsetWidth:0;
+            const left=edge+(au.clientWidth-edge-p.offsetWidth)/2+3;
+            set(p,{left,top:Number(p.dataset.finalOriginalTop)-13});
           }
         }
         const master=q(".sf-master-lower"),phase=q(".sf-phase-panel");
@@ -220,9 +221,32 @@
           set(volume,{left:(master.clientWidth-76)/2,top:39.5,width:76,height:90});
           set(volume?.querySelector(".sf-knob-face"),{width:58,height:58,top:25});
         }
-        const delay=q('.section[data-section="LFO"] .fader[data-param="lfoDelay"]');
-        if(delay){if(!delay.dataset.finalOriginalLeft)delay.dataset.finalOriginalLeft=String(delay.offsetLeft);set(delay,{left:Number(delay.dataset.finalOriginalLeft)-3});}
+        const lfo=q('.section[data-section="LFO"]');
+        if(lfo){
+          const delay=lfo.querySelector('.fader[data-param="lfoDelay"]'),rate=lfo.querySelector('.fader[data-param="lfoRate"]'),screen=lfo.querySelector(".sf-lfo-display");
+          if(delay&&rate){
+            const w=rate.offsetWidth;
+            set(delay,{left:lfo.clientWidth-w-10,top:rate.offsetTop,width:w,height:rate.offsetHeight,display:"block",visibility:"visible","z-index":"5"});
+            if(screen)set(screen,{width:Math.min(screen.offsetWidth,delay.offsetLeft-screen.offsetLeft-7)});
+          }
+        }
+        const osc=q('.section[data-section="DCO"]');
+        if(osc){
+          const sub=osc.querySelector('.fader[data-param="subOct"]'),pw=osc.querySelector('.fader[data-param="pw"]');
+          if(sub&&pw){const right=osc.clientWidth-pw.offsetWidth-17;set(pw,{left:right});set(sub,{left:right-47});}
+        }
+        const filter=q('.section[data-section="FILTER"]'),board=filter?.querySelector(".filter-button-board");
+        if(board)set(board,{left:filter.clientWidth-board.offsetWidth-13,translate:"none"});
         const brand=q("#brand"),title=q("#brand #patches strong"),sub=q("#brand .subtitle"),stripes=q("#brand .stripes");
+        if(brand){
+          const preset=brand.querySelector(".preset-launch"),prev=brand.querySelector(".preset-previous"),next=brand.querySelector(".preset-next"),save=brand.querySelector(".preset-header-save");
+          if(preset&&prev&&next&&save){
+            const gap=7, right=brand.clientWidth-12;
+            const saveX=right-save.offsetWidth,nextX=saveX-gap-next.offsetWidth,prevX=nextX-gap-prev.offsetWidth;
+            set(save,{left:saveX});set(next,{left:nextX});set(prev,{left:prevX});
+            set(preset,{left:prevX-gap-preset.offsetWidth});
+          }
+        }
         if(brand&&title&&sub&&stripes){
           const left=getComputedStyle(brand,"::before"),a=parseFloat(left.left)+parseFloat(left.width),b=stripes.offsetLeft;
           const center=(a+b)/2, width=Math.min(360,b-a-16);
