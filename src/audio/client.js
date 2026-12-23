@@ -26,7 +26,7 @@ export class AudioClient {
     const board = this.pedalboardA;
     this.context = board?.deskInput.context ?? new AudioContext({ latencyHint: "interactive" });
     await this.context.audioWorklet.addModule(
-      new URL("./worklet.js?v=20261223-pedal", import.meta.url),
+      new URL("./worklet.js?v=grit-v2", import.meta.url),
     );
     this.node = new AudioWorkletNode(this.context, "sf-poly", {
       numberOfInputs: 0,

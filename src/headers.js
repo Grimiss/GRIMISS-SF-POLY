@@ -31,11 +31,13 @@ function paintFaceplateHeadings(){
   ctx.globalCompositeOperation="destination-out";
   // One readable Orbitron Black size for every physical nameplate.
   // Never autosize by caption length: consistency is a hardware requirement.
-  ctx.font='800 13px Orbitron, Arial, sans-serif';
+  ctx.font='800 15px Orbitron, Arial, sans-serif';
   ctx.textBaseline="middle";
   ctx.textAlign="center";
   ctx.fillStyle="#000";
   ctx.fillText(label,width/2,height/2+1);
+  ctx.lineWidth=.45;
+  ctx.strokeText(label,width/2,height/2+1);
   ctx.globalCompositeOperation="source-over";
   title.style.setProperty("background-image",'url("'+c.toDataURL("image/png")+'")',"important");
   title.style.setProperty("background-size","100% 100%","important");
@@ -56,7 +58,7 @@ function scheduleHeadingPaint(){
  }));
 }
 const startHeadings=async()=>{
- try{await document.fonts.load('800 13px "Orbitron"');}catch{}
+ try{await document.fonts.load('800 15px "Orbitron"');}catch{}
  scheduleHeadingPaint();
  if(typeof ResizeObserver!=="undefined"){
   const observer=new ResizeObserver(()=>scheduleHeadingPaint());

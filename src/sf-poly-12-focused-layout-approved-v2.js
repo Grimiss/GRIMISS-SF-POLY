@@ -36,6 +36,17 @@ function apply(){
   for(const [key,value] of [["left",x],["top",y],["width",w],["height",h]])
    el.style.setProperty(key,value+"px","important");
  }
+ const place=(el,left,top)=>{
+  el.style.setProperty("left",left,"important");
+  el.style.setProperty("top",top+"px","important");
+ };
+ arp.querySelector(".arp-monitor").style.setProperty("width","calc(100% - 75px)","important");
+ for(const [i,center] of [[1,"26%"],[2,"74%"]]){
+  place(chorus.querySelector("#chorus"+i),"calc("+center+" - 22.5px)",166);
+  place(chorus.querySelector('[data-chorus="'+i+'"].sf-chorus-lamp'),"calc("+center+" - 5.5px)",145);
+ }
+ for(const [key,center] of [["phaseSpeed","21%"],["phaseDepth","79%"]])
+  place(document.querySelector('.sf-phase-pot[data-param="'+key+'"]'),"calc("+center+" - 24px)",134);
 }
 apply();
 window.addEventListener("resize",()=>requestAnimationFrame(()=>requestAnimationFrame(apply)));

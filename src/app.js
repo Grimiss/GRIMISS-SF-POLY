@@ -5,7 +5,7 @@ import {
   fromUnit,
   initialMusic,
 } from "./parameters.js?v=20261223-pedal";
-import { AudioClient } from "./audio/client.js?v=20261223-pedal";
+import { AudioClient } from "./audio/client.js?v=grit-v2";
 import {
   factory,
   factoryGroups,

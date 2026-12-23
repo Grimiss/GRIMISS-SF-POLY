@@ -335,6 +335,9 @@ export class Model {
     this.hpOut = 0;
     // Memory of the low-mid harmonic texture; GRIT=0 is bit-for-bit bypassed.
     this.gritLow=0;this.gritBass=0;
+    // The voice runs at twice the device sample rate.
+    this.gritLowA=1-Math.exp(-TAU*1250/(2*sr));
+    this.gritBassA=1-Math.exp(-TAU*180/(2*sr));
     this.phase = (index * 1.7 + kind) % TAU;
     this.counter = 0;
     this.f1 = 0;
@@ -436,20 +439,17 @@ export class Model {
       const extra=o[3].tick(this.f1*(1+.0013*(1+this.thickOffset*.4)),sr,p.wave1,pwm1);
       x += extra*p.mix1*body*.33;
       x += noise*p.mixNoise;
-      // Optional parallel low-mid harmonic texture. This is intentionally a
-      // restrained dynamic rasp, not a hard clipper or broadband distortion.
-      // Feeding it *before* the original filter preserves that filter's
-      // familiar smooth response. At GRIT=0 the old signal is unchanged.
+      // Parallel pre-filter drive. Emphasise bass before saturation and
+      // retain the dry upper harmonics. Zero leaves the oscillator sum intact.
       const grit=clamp(p.grit||0,0,1);
       if(grit>0.00001){
-        const lowA=1-Math.exp(-TAU*960/sr);
-        const bassA=1-Math.exp(-TAU*95/sr);
-        this.gritLow+=lowA*(x-this.gritLow);
-        this.gritBass+=bassA*(x-this.gritBass);
-        const band=this.gritLow-this.gritBass;
-        // Saturated low/mid harmonics only, parallel blend: smooth but raspy.
-        const textured=Math.tanh(band*3.4)/2.0-band*.60;
-        x+=textured*grit*1.15;
+        this.gritLow+=this.gritLowA*(x-this.gritLow);
+        this.gritBass+=this.gritBassA*(x-this.gritBass);
+        const drive=2.5+grit*(6+12*grit);
+        const hot=(this.gritLow+.85*this.gritBass)*drive;
+        // Unequal clipping thresholds add even harmonics without idle noise.
+        const grain=saturate(hot+.24)-saturate(.24);
+        x+=grit*(.84*grain-.65*this.gritLow);
       }else{
         this.gritLow=x;this.gritBass=x;
       }

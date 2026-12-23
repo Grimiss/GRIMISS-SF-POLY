@@ -1,5 +1,5 @@
 import { defaults, clampParam, initialMusic } from "../parameters.js?v=20261223-pedal";
-import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=20261223-pedal";
+import { Envelope, Model, Effects, midiHz, TAU, clamp } from "./dsp.js?v=grit-v2";
 class Voice {
   constructor(sr, i) {
     this.index = i;
