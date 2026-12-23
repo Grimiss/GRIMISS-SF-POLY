@@ -75,6 +75,26 @@
       #instrument #brand .grimiss-brand-art{scale:.86;translate:0 -5px;transform-origin:left center}
       #instrument .filter-button-board{translate:12px 0}
     </style>
+    <style>
+      html, body, body * {
+        -webkit-user-select:none!important;
+        user-select:none!important;
+        -webkit-touch-callout:none!important;
+      }
+      body input:not([type="range"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]), body textarea, body [contenteditable="true"] {
+        -webkit-user-select:text!important;
+        user-select:text!important;
+        -webkit-touch-callout:default!important;
+      }
+    </style>
+    <script>
+      document.addEventListener("selectstart",event=>{
+        if(!event.target.closest?.('input:not([type="range"]),textarea,[contenteditable="true"]'))event.preventDefault();
+      });
+      document.addEventListener("dragstart",event=>{
+        if(event.target.closest?.("#instrument")&&!event.target.closest?.('input,textarea,[contenteditable="true"]'))event.preventDefault();
+      });
+    </script>
   </head>
   <body>
     <main id="viewport">
